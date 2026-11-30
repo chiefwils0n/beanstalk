@@ -8,6 +8,7 @@ import {
   trialBalance,
   taxSummary,
   taxSummaryByState,
+  form8825,
   type AccountNode,
   type ClassColumn,
   type ClassMatrixNode,
@@ -25,6 +26,7 @@ import { AGEING_BUCKETS, AGEING_LABELS, buildAgeing } from "../../../lib/ageing"
 import { monthsBetween, parseYearMonth, type BudgetRow } from "../../../lib/budget";
 import { default1099Threshold } from "../../../lib/vendorPayments";
 import type { CashFlowRow } from "../../../lib/cashFlow";
+import { FORM_8825_REVISION } from "../../../lib/form8825";
 
 function csvEscape(value: string): string {
   return /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
@@ -254,6 +256,46 @@ export async function GET(request: NextRequest) {
         ...groupRows(data.expenseGroups),
         totalRow("Total expenses", data.expenseTotals, data.totalExpenses),
         totalRow("Net profit", data.netTotals, data.netProfit),
+      ];
+      break;
+    }
+    case "form-8825": {
+      const year = Number(params.get("year") ?? today.getUTCFullYear() - 1);
+      const data = await form8825(business.id, year);
+      const cols = data.columns;
+      type Row = (string | number)[];
+      const amounts = (values: Record<string, number>, total: number): Row => [
+        ...cols.map((c) => values[c.key]),
+        total,
+      ];
+      const detail = (accounts: { account: { name: string }; values: Record<string, number>; total: number }[]): Row[] =>
+        accounts.map((a): Row => ["", `  ${a.account.name}`, ...amounts(a.values, a.total)]);
+      const formRows = (formLines: typeof data.expenseLines): Row[] =>
+        formLines.flatMap((l): Row[] => [[l.line, l.label, ...amounts(l.values, l.total)], ...detail(l.accounts)]);
+      const otherRows = (groups: typeof data.other.expenseGroups): Row[] =>
+        groups.flatMap((g): Row[] => [["", g.taxLine, ...amounts(g.values, g.total)], ...detail(g.accounts)]);
+      filename = `form-8825_${year}.csv`;
+      rows = [
+        [`Form 8825 View ${year} — ${business.name}`],
+        [`Line numbers follow Form 8825 (${FORM_8825_REVISION})`],
+        ["Line", "Description", ...cols.map((c) => c.name), "Total"],
+        ["", "Rental real estate income"],
+        ...formRows(data.incomeLines),
+        ["2c", "Total rental real estate income", ...amounts(data.incomeTotals, data.totalIncome)],
+        ["", "Rental real estate expenses"],
+        ...formRows(data.expenseLines),
+        ["18", "Total rental real estate expenses", ...amounts(data.expenseTotals, data.totalExpenses)],
+        ["19", "Income or (loss) from each property", ...amounts(data.netTotals, data.net)],
+        ...(data.other.hasActivity
+          ? ([
+              ["", "Not on Form 8825 — other income"],
+              ...otherRows(data.other.incomeGroups),
+              ["", "Not on Form 8825 — other expenses"],
+              ...otherRows(data.other.expenseGroups),
+              ["", "Net of activity not on Form 8825", ...amounts(data.other.netTotals, data.other.net)],
+            ] as Row[])
+          : []),
+        ["", "Net income (all activity)", ...amounts(data.overallNetTotals, data.overallNet)],
       ];
       break;
     }

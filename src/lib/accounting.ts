@@ -2,6 +2,7 @@ import { prisma } from "./db";
 import { signedBalance } from "./types";
 import type { Account } from "@prisma/client";
 import { buildTaxSummaryByState, type TaxAllocation } from "./taxByState";
+import { buildForm8825 } from "./form8825";
 
 export type AccountNode = {
   account: Account;
@@ -448,4 +449,22 @@ export async function taxSummaryByState(
     prisma.class.findMany({ where: { businessId }, orderBy: { name: "asc" } }),
   ]);
   return { year, from, to, ...buildTaxSummaryByState({ accounts, lines, classes, allocate }) };
+}
+
+/** Rental real estate activity for a tax year, laid out like Form 8825 (one column per class). */
+export async function form8825(businessId: string, year: number) {
+  const from = new Date(Date.UTC(year, 0, 1));
+  const to = new Date(Date.UTC(year, 11, 31));
+  const [accounts, lines, classes] = await Promise.all([
+    prisma.account.findMany({ where: { businessId, type: { in: ["INCOME", "EXPENSE"] } } }),
+    prisma.journalLine.findMany({
+      where: {
+        account: { businessId, type: { in: ["INCOME", "EXPENSE"] } },
+        entry: { businessId, status: "POSTED", date: { gte: from, lte: to } },
+      },
+      select: { accountId: true, classId: true, debit: true, credit: true },
+    }),
+    prisma.class.findMany({ where: { businessId }, orderBy: { name: "asc" } }),
+  ]);
+  return { year, from, to, ...buildForm8825({ accounts, lines, classes }) };
 }

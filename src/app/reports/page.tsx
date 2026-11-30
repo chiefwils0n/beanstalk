@@ -62,6 +62,11 @@ const REPORTS = [
     title: "Tax Summary by State",
     description: "The tax summary with a column per state, from each class's state — for state returns.",
   },
+  {
+    href: "/reports/form-8825",
+    title: "Form 8825 View",
+    description: "Rental income and expenses per property in Form 8825 line order, for partnership and S corp returns.",
+  },
 ];
 
 export default async function ReportsPage() {
