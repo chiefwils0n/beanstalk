@@ -34,6 +34,8 @@ model Business {
   importRules     ImportRule[]
   bills           Bill[]
   budgets         Budget[]
+  partners        Partner[]
+  fixedAssets     FixedAsset[]
 }
 
 // An immutable record of a change to a journal entry (created / updated /
@@ -127,6 +129,7 @@ model Class {
   recurringLines RecurringLine[]
   invoiceItems   InvoiceItem[]
   billItems      BillItem[]
+  fixedAssets    FixedAsset[]
 
   @@unique([businessId, name])
 }
@@ -297,6 +300,7 @@ model Contact {
   recurringLines RecurringLine[]
   loans          Loan[]
   bills          Bill[]
+  partners       Partner[]
 
   @@index([businessId, typeId])
 }
@@ -452,4 +456,43 @@ model GoogleAuth {
   expiryDate   BigInt?
   scope        String?
   email        String?
+}
+
+// An owner of the business (partner / member / shareholder), for the Partner
+// Capital report. Equity lines tagged with the linked contact are that
+// partner's own contributions and distributions; everything else is shared
+// by ownership percentage.
+model Partner {
+  id           String  @id @default(cuid())
+  businessId   String
+  name         String
+  contactId    String?
+  ownershipPct Float // percent of profit, loss and capital, e.g. 50
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  contact  Contact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+
+  @@unique([businessId, name])
+}
+
+// A depreciable asset for the Fixed Asset schedule. Depreciation here is a
+// straight-line calculation for reference; it posts nothing to the ledger.
+model FixedAsset {
+  id              String    @id @default(cuid())
+  businessId      String
+  classId         String?
+  name            String
+  category        String    @default("BUILDING") // LAND | BUILDING | IMPROVEMENT | EQUIPMENT | OTHER
+  placedInService DateTime
+  cost            Int // depreciable basis, cents
+  lifeYears       Float // recovery period in years; 0 = not depreciated (land)
+  convention      String    @default("MID_MONTH") // MID_MONTH | HALF_YEAR | FULL_MONTH
+  disposedAt      DateTime?
+  notes           String?
+  createdAt       DateTime  @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  class    Class?   @relation(fields: [classId], references: [id], onDelete: SetNull)
+
+  @@index([businessId])
 }

@@ -67,6 +67,31 @@ const REPORTS = [
     title: "Form 8825 View",
     description: "Rental income and expenses per property in Form 8825 line order, for partnership and S corp returns.",
   },
+  {
+    href: "/reports/tax-readiness",
+    title: "Tax Readiness Check",
+    description: "Pre-filing checklist: unclassed lines, unmapped accounts, catch-all balances, unreconciled accounts.",
+  },
+  {
+    href: "/reports/mortgage-interest",
+    title: "Mortgage Interest by Property",
+    description: "Interest and principal paid on each loan for the year, tied to the ledger.",
+  },
+  {
+    href: "/reports/partner-capital",
+    title: "Partner Capital",
+    description: "Each partner's capital for the year: beginning, contributions, share of income, distributions, ending.",
+  },
+  {
+    href: "/reports/fixed-assets",
+    title: "Fixed Assets & Depreciation",
+    description: "Straight-line depreciation schedule by class, compared with depreciation in the ledger.",
+  },
+  {
+    href: "/reports/tax-packet",
+    title: "Year-End Tax Packet",
+    description: "Every tax-time report for a year in one download.",
+  },
 ];
 
 export default async function ReportsPage() {

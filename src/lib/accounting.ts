@@ -3,6 +3,9 @@ import { signedBalance } from "./types";
 import type { Account } from "@prisma/client";
 import { buildTaxSummaryByState, type TaxAllocation } from "./taxByState";
 import { buildForm8825 } from "./form8825";
+import { buildTaxReadiness } from "./taxReadiness";
+import { buildPartnerCapital } from "./partnerCapital";
+import { depreciationSchedule } from "./fixedAssets";
 
 export type AccountNode = {
   account: Account;
@@ -467,4 +470,220 @@ export async function form8825(businessId: string, year: number) {
     prisma.class.findMany({ where: { businessId }, orderBy: { name: "asc" } }),
   ]);
   return { year, from, to, ...buildForm8825({ accounts, lines, classes }) };
+}
+
+/** Pre-filing data checks for a tax year (see buildTaxReadiness). */
+export async function taxReadiness(businessId: string, year: number, lockDate: Date | null) {
+  const from = new Date(Date.UTC(year, 0, 1));
+  const to = new Date(Date.UTC(year, 11, 31));
+  const [accounts, lines, classes, recs] = await Promise.all([
+    prisma.account.findMany({ where: { businessId } }),
+    prisma.journalLine.findMany({
+      where: { entry: { businessId, status: "POSTED", date: { gte: from, lte: to } } },
+      select: { accountId: true, classId: true, contactId: true, debit: true, credit: true },
+    }),
+    prisma.class.findMany({ where: { businessId } }),
+    prisma.reconciliation.groupBy({
+      by: ["accountId"],
+      where: { businessId },
+      _max: { statementDate: true },
+    }),
+  ]);
+  const reconciliations = recs
+    .filter((r) => r._max.statementDate)
+    .map((r) => ({ accountId: r.accountId, lastStatementDate: r._max.statementDate! }));
+  return buildTaxReadiness({ year, accounts, lines, classes, reconciliations, lockDate });
+}
+
+/**
+ * Loan interest for a tax year, two ways: from the loan payment tracker (per
+ * loan) and from the ledger (interest accounts, per class) — so the figure
+ * can be tied to the lender's year-end statement.
+ */
+export async function mortgageInterest(businessId: string, year: number) {
+  const from = new Date(Date.UTC(year, 0, 1));
+  const to = new Date(Date.UTC(year, 11, 31));
+  const [loans, classes, balances] = await Promise.all([
+    prisma.loan.findMany({
+      where: { businessId },
+      orderBy: { name: "asc" },
+      include: {
+        lender: true,
+        liabilityAccount: true,
+        payments: {
+          where: { date: { gte: from, lte: to } },
+          include: { entry: { include: { lines: { select: { accountId: true, classId: true } } } } },
+        },
+      },
+    }),
+    prisma.class.findMany({ where: { businessId }, orderBy: { name: "asc" } }),
+    getBalances(businessId, { to }),
+  ]);
+  const className = new Map(classes.map((c) => [c.id, c.name]));
+
+  const loanRows = loans.map((loan) => {
+    // The property is whichever class the loan's interest lines were posted to.
+    const classIds = new Set<string>();
+    for (const p of loan.payments) {
+      if (p.entry?.status !== "POSTED") continue;
+      for (const l of p.entry.lines) {
+        if (l.accountId === loan.interestAccountId && l.classId) classIds.add(l.classId);
+      }
+    }
+    const posted = loan.payments.filter((p) => !p.entry || p.entry.status === "POSTED");
+    const raw = balances.get(loan.liabilityAccountId) ?? { debit: 0, credit: 0 };
+    return {
+      id: loan.id,
+      name: loan.name,
+      lender: loan.lender?.name ?? null,
+      status: loan.status,
+      classes: [...classIds].map((id) => className.get(id) ?? "?").sort(),
+      payments: posted.length,
+      interest: posted.reduce((s, p) => s + p.interest, 0),
+      principal: posted.reduce((s, p) => s + p.principal, 0),
+      liabilityAccountId: loan.liabilityAccountId,
+      liabilityAccountName: loan.liabilityAccount.name,
+      endingBalance: signedBalance("LIABILITY", raw.debit, raw.credit),
+    };
+  });
+
+  const interestAccountIds = [...new Set(loans.map((l) => l.interestAccountId))];
+  const [interestAccounts, ledgerLines] = await Promise.all([
+    prisma.account.findMany({ where: { id: { in: interestAccountIds } }, orderBy: { code: "asc" } }),
+    prisma.journalLine.findMany({
+      where: {
+        accountId: { in: interestAccountIds },
+        entry: { businessId, status: "POSTED", date: { gte: from, lte: to } },
+      },
+      select: { accountId: true, classId: true, debit: true, credit: true },
+    }),
+  ]);
+  const byClass = new Map<string, number>();
+  for (const l of ledgerLines) {
+    const key = l.classId ?? "none";
+    byClass.set(key, (byClass.get(key) ?? 0) + l.debit - l.credit);
+  }
+  const ledgerRows = [...byClass.entries()]
+    .map(([classId, amount]) => ({
+      classId,
+      name: classId === "none" ? "Unclassified" : (className.get(classId) ?? "?"),
+      amount,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+  const trackerTotal = loanRows.reduce((s, r) => s + r.interest, 0);
+  const ledgerTotal = ledgerRows.reduce((s, r) => s + r.amount, 0);
+  return {
+    year,
+    loans: loanRows,
+    interestAccounts,
+    ledgerRows,
+    trackerTotal,
+    principalTotal: loanRows.reduce((s, r) => s + r.principal, 0),
+    ledgerTotal,
+    difference: ledgerTotal - trackerTotal,
+  };
+}
+
+/** Book-basis capital rollforward per partner for a tax year (see buildPartnerCapital). */
+export async function partnerCapital(businessId: string, year: number) {
+  const to = new Date(Date.UTC(year, 11, 31));
+  const [partners, accounts, rawLines, sheet] = await Promise.all([
+    prisma.partner.findMany({ where: { businessId }, orderBy: { name: "asc" } }),
+    prisma.account.findMany({ where: { businessId } }),
+    prisma.journalLine.findMany({
+      where: {
+        account: { type: { in: ["EQUITY", "INCOME", "EXPENSE"] } },
+        entry: { businessId, status: "POSTED", date: { lte: to } },
+      },
+      select: { accountId: true, contactId: true, debit: true, credit: true, entry: { select: { date: true } } },
+    }),
+    balanceSheet(businessId, to),
+  ]);
+  const lines = rawLines.map((l) => ({
+    accountId: l.accountId,
+    contactId: l.contactId,
+    debit: l.debit,
+    credit: l.credit,
+    date: l.entry.date,
+  }));
+  return {
+    year,
+    ...buildPartnerCapital({ year, partners, accounts, lines }),
+    /** Total equity per the balance sheet at year end — the rollforward should end here. */
+    balanceSheetEquity: sheet.totalEquity,
+  };
+}
+
+/** Straight-line depreciation schedule by class for a tax year, next to what the ledger shows. */
+export async function fixedAssetSchedule(businessId: string, year: number) {
+  const from = new Date(Date.UTC(year, 0, 1));
+  const to = new Date(Date.UTC(year, 11, 31));
+  const [assets, classes, depAccounts] = await Promise.all([
+    prisma.fixedAsset.findMany({
+      where: { businessId, placedInService: { lte: to } },
+      orderBy: [{ placedInService: "asc" }, { name: "asc" }],
+    }),
+    prisma.class.findMany({ where: { businessId }, orderBy: { name: "asc" } }),
+    prisma.account.findMany({
+      where: {
+        businessId,
+        type: "EXPENSE",
+        OR: [{ name: { contains: "depreciation" } }, { taxLine: { contains: "depreciation" } }],
+      },
+      orderBy: { code: "asc" },
+    }),
+  ]);
+  const ledgerLines = await prisma.journalLine.findMany({
+    where: {
+      accountId: { in: depAccounts.map((a) => a.id) },
+      entry: { businessId, status: "POSTED", date: { gte: from, lte: to } },
+    },
+    select: { classId: true, debit: true, credit: true },
+  });
+  const NONE = "none";
+  const ledgerByClass = new Map<string, number>();
+  for (const l of ledgerLines) {
+    const key = l.classId ?? NONE;
+    ledgerByClass.set(key, (ledgerByClass.get(key) ?? 0) + l.debit - l.credit);
+  }
+  const rows = assets.map((asset) => ({ asset, ...depreciationSchedule(asset, year) }));
+  const keys = new Set<string>([...rows.map((r) => r.asset.classId ?? NONE), ...ledgerByClass.keys()]);
+  const className = new Map(classes.map((c) => [c.id, c.name]));
+  const groups = [...keys]
+    .map((key) => {
+      const groupRows = rows.filter((r) => (r.asset.classId ?? NONE) === key);
+      const sum = (pick: (r: (typeof rows)[number]) => number) => groupRows.reduce((s, r) => s + pick(r), 0);
+      const current = sum((r) => r.current);
+      const ledger = ledgerByClass.get(key) ?? 0;
+      return {
+        key,
+        name: key === NONE ? "No class" : (className.get(key) ?? "?"),
+        rows: groupRows,
+        cost: sum((r) => r.asset.cost),
+        prior: sum((r) => r.prior),
+        current,
+        accumulated: sum((r) => r.accumulated),
+        netBookValue: sum((r) => r.netBookValue),
+        ledger,
+        difference: ledger - current,
+      };
+    })
+    .sort((a, b) => (a.key === NONE ? 1 : b.key === NONE ? -1 : a.name.localeCompare(b.name)));
+  const total = (pick: (g: (typeof groups)[number]) => number) => groups.reduce((s, g) => s + pick(g), 0);
+  return {
+    year,
+    groups,
+    depreciationAccounts: depAccounts,
+    assetCount: rows.length,
+    totals: {
+      cost: total((g) => g.cost),
+      prior: total((g) => g.prior),
+      current: total((g) => g.current),
+      accumulated: total((g) => g.accumulated),
+      netBookValue: total((g) => g.netBookValue),
+      ledger: total((g) => g.ledger),
+      difference: total((g) => g.difference),
+    },
+  };
 }

@@ -14,6 +14,7 @@ import { checkBalanced } from "./ledger";
 import { lockedDateError } from "./periodLock";
 import { CASH_FLOW_SECTIONS } from "./cashFlow";
 import { normalizeState } from "./taxByState";
+import { ASSET_CATEGORIES, ASSET_CONVENTIONS } from "./fixedAssets";
 import {
   entryLinesForSplit,
   findCategoryRule,
@@ -277,6 +278,77 @@ export async function deleteClass(formData: FormData) {
   // Lines keep their data; classId is nulled out by the relation's SetNull.
   await prisma.class.delete({ where: { id: str(formData, "id") } });
   revalidatePath("/settings/classes");
+}
+
+// ------------------------------------------------------------------- partners
+
+function partnerData(formData: FormData) {
+  const name = str(formData, "name");
+  if (!name) throw new Error("Partner name is required");
+  const ownershipPct = Number(str(formData, "ownershipPct"));
+  if (!Number.isFinite(ownershipPct) || ownershipPct < 0 || ownershipPct > 100) {
+    throw new Error("Ownership must be a percentage between 0 and 100");
+  }
+  return { name, ownershipPct, contactId: str(formData, "contactId") || null };
+}
+
+export async function createPartner(formData: FormData) {
+  const business = await requireBusiness();
+  await prisma.partner.create({ data: { businessId: business.id, ...partnerData(formData) } });
+  revalidatePath("/settings/partners");
+}
+
+export async function updatePartner(formData: FormData) {
+  const business = await requireBusiness();
+  await prisma.partner.updateMany({
+    where: { id: str(formData, "id"), businessId: business.id },
+    data: partnerData(formData),
+  });
+  revalidatePath("/settings/partners");
+}
+
+export async function deletePartner(formData: FormData) {
+  const business = await requireBusiness();
+  await prisma.partner.deleteMany({ where: { id: str(formData, "id"), businessId: business.id } });
+  revalidatePath("/settings/partners");
+}
+
+// --------------------------------------------------------------- fixed assets
+
+/** Create a fixed asset, or update it when the form carries an id. */
+export async function saveFixedAsset(formData: FormData) {
+  const business = await requireBusiness();
+  const name = str(formData, "name");
+  if (!name) throw new Error("Asset name is required");
+  const placed = str(formData, "placedInService");
+  if (!placed) throw new Error("Placed-in-service date is required");
+  const lifeYears = Number(str(formData, "lifeYears") || "0");
+  if (!Number.isFinite(lifeYears) || lifeYears < 0) throw new Error("Life must be zero or more years");
+  const category = str(formData, "category");
+  const convention = str(formData, "convention");
+  const disposed = str(formData, "disposedAt");
+  const data = {
+    name,
+    classId: str(formData, "classId") || null,
+    category: (ASSET_CATEGORIES as readonly string[]).includes(category) ? category : "OTHER",
+    placedInService: parseDate(placed),
+    cost: parseMoney(str(formData, "cost") || "0"),
+    lifeYears,
+    convention: (ASSET_CONVENTIONS as readonly string[]).includes(convention) ? convention : "MID_MONTH",
+    disposedAt: disposed ? parseDate(disposed) : null,
+    notes: str(formData, "notes") || null,
+  };
+  const id = str(formData, "id");
+  if (id) await prisma.fixedAsset.updateMany({ where: { id, businessId: business.id }, data });
+  else await prisma.fixedAsset.create({ data: { businessId: business.id, ...data } });
+  revalidatePath("/settings/fixed-assets");
+  redirect("/settings/fixed-assets");
+}
+
+export async function deleteFixedAsset(formData: FormData) {
+  const business = await requireBusiness();
+  await prisma.fixedAsset.deleteMany({ where: { id: str(formData, "id"), businessId: business.id } });
+  revalidatePath("/settings/fixed-assets");
 }
 
 // ------------------------------------------------------------ journal entries

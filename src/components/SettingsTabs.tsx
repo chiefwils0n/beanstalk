@@ -8,6 +8,8 @@ const TABS: [string, string][] = [
   ["Recurring", "/settings/recurring"],
   ["Tags", "/settings/tags"],
   ["Classes", "/settings/classes"],
+  ["Partners", "/settings/partners"],
+  ["Fixed assets", "/settings/fixed-assets"],
   ["Contact types", "/settings/contact-types"],
   ["Import rules", "/settings/import-rules"],
   ["Budget", "/settings/budget"],
