@@ -5,7 +5,20 @@ import { requireBusiness } from "../lib/business";
 import { profitAndLoss, balanceSheet } from "../lib/accounting";
 import { countDueRecurring } from "../lib/recurring";
 import { runAllDueRecurring } from "../lib/actions";
-import { formatMoney, formatDate, todayUTC } from "../lib/money";
+import { formatMoney, formatDate, todayUTC, toDateInput } from "../lib/money";
+import { cashOnHand, needsAttention, propertyScorecard, rentThisMonth } from "../lib/dashboardData";
+import type { RentStatus } from "../lib/dashboard";
+
+const RENT_BADGES: Record<RentStatus, { text: string; className: string }> = {
+  paid: { text: "Paid", className: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300" },
+  partial: { text: "Partial", className: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300" },
+  unpaid: { text: "Not yet", className: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300" },
+};
+
+/** Net amounts read red when negative. */
+function netTone(value: number): string {
+  return value < 0 ? "text-red-600 dark:text-red-400" : "";
+}
 
 export default async function Dashboard() {
   const business = await requireBusiness();
@@ -13,7 +26,7 @@ export default async function Dashboard() {
   const monthStart = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1));
   const yearStart = new Date(Date.UTC(today.getUTCFullYear(), 0, 1));
 
-  const [mtd, ytd, bs, dueRecurring, recentEntries, openInvoices] = await Promise.all([
+  const [mtd, ytd, bs, dueRecurring, recentEntries, openInvoices, cash, scorecard, rent, attention] = await Promise.all([
     profitAndLoss(business.id, monthStart, today),
     profitAndLoss(business.id, yearStart, today),
     balanceSheet(business.id, today),
@@ -30,7 +43,14 @@ export default async function Dashboard() {
       orderBy: { dueDate: "asc" },
       take: 5,
     }),
+    cashOnHand(business.id, today),
+    propertyScorecard(business.id, monthStart, yearStart, today),
+    rentThisMonth(business.id, monthStart),
+    needsAttention(business.id, today, business.lockDate),
   ]);
+  const monthName = monthStart.toLocaleDateString("en-US", { month: "long", timeZone: "UTC" });
+  const monthRange = `from=${toDateInput(monthStart)}&to=${toDateInput(today)}`;
+  const yearRange = `from=${toDateInput(yearStart)}&to=${toDateInput(today)}`;
 
   const cards = [
     { label: "Income (MTD)", value: mtd.totalIncome, tone: "emerald", icon: "income" },
@@ -103,6 +123,161 @@ export default async function Dashboard() {
           );
         })}
       </div>
+
+      {attention.length > 0 && (
+        <div className="card">
+          <h2 className="mb-2 font-semibold">Needs attention</h2>
+          <ul className="flex flex-col gap-1 text-sm">
+            {attention.map((item) => (
+              <li key={item.key} className="flex items-baseline gap-2">
+                <span aria-hidden className="text-amber-500">
+                  •
+                </span>
+                <Link href={item.href} className="hover:text-emerald-600 hover:underline dark:hover:text-emerald-400">
+                  {item.text}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="card">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="font-semibold">Cash on hand</h2>
+            <Link href="/reconcile" className="text-sm text-emerald-600 hover:underline">
+              Reconcile
+            </Link>
+          </div>
+          {cash.rows.length === 0 ? (
+            <p className="text-sm text-zinc-500">No bank accounts with a balance yet.</p>
+          ) : (
+            <table className="w-full">
+              <tbody>
+                {cash.rows.map(({ account, balance, lastReconciled }) => (
+                  <tr key={account.id}>
+                    <td className="td">
+                      <Link href={`/reports/general-ledger?account=${account.id}`} className="hover:underline">
+                        {account.name}
+                      </Link>
+                      <div className="text-xs text-zinc-500">
+                        {lastReconciled ? `reconciled to ${formatDate(lastReconciled)}` : "never reconciled"}
+                      </div>
+                    </td>
+                    <td className={`td text-right money whitespace-nowrap ${netTone(balance)}`}>{formatMoney(balance)}</td>
+                  </tr>
+                ))}
+                <tr className="total-row">
+                  <td className="td font-bold">Total cash</td>
+                  <td className={`td text-right money font-bold whitespace-nowrap ${netTone(cash.total)}`}>{formatMoney(cash.total)}</td>
+                </tr>
+              </tbody>
+            </table>
+          )}
+        </div>
+
+        <div className="card">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="font-semibold">Rent received — {monthName}</h2>
+            {rent.rows.length > 0 && (
+              <span className="text-sm text-zinc-500">
+                {formatMoney(rent.received)} of {formatMoney(rent.expected)} expected
+              </span>
+            )}
+          </div>
+          {rent.rows.length === 0 ? (
+            <p className="text-sm text-zinc-500">
+              {rent.hasRentAccounts
+                ? "No rent recorded this month or in the three months before it."
+                : "No rental income account found (tax line or name)."}
+            </p>
+          ) : (
+            <table className="w-full">
+              <tbody>
+                {rent.rows.map((row) => (
+                  <tr key={row.key}>
+                    <td className="td">
+                      {row.contactId ? (
+                        <Link href={`/contacts/${row.contactId}`} className="hover:underline">
+                          {row.name}
+                        </Link>
+                      ) : (
+                        <span className="text-zinc-500">{row.name}</span>
+                      )}
+                      <div className="text-xs text-zinc-500">{row.property}</div>
+                    </td>
+                    <td className="td whitespace-nowrap text-sm text-zinc-500">
+                      {row.receivedOn
+                        ? formatDate(row.receivedOn)
+                        : row.expected > 0
+                          ? `usually ${formatMoney(row.expected)}`
+                          : ""}
+                    </td>
+                    <td className="td text-right money whitespace-nowrap">{row.received === 0 ? "" : formatMoney(row.received)}</td>
+                    <td className="td text-right">
+                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${RENT_BADGES[row.status].className}`}>
+                        {RENT_BADGES[row.status].text}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </div>
+
+      {scorecard.rows.length > 0 && (
+        <div className="card overflow-x-auto p-0">
+          <div className="flex items-center justify-between p-4 pb-2">
+            <h2 className="font-semibold">By class</h2>
+            <div className="flex gap-3 text-sm">
+              <Link href={`/reports/profit-loss-by-class?${monthRange}`} className="text-emerald-600 hover:underline">
+                {monthName} detail
+              </Link>
+              <Link href={`/reports/profit-loss-by-class?${yearRange}`} className="text-emerald-600 hover:underline">
+                Year detail
+              </Link>
+            </div>
+          </div>
+          <table className="w-full">
+            <thead>
+              <tr>
+                <th className="th" />
+                <th className="th text-right whitespace-nowrap">Income (MTD)</th>
+                <th className="th text-right whitespace-nowrap">Expenses (MTD)</th>
+                <th className="th text-right whitespace-nowrap">Net (MTD)</th>
+                <th className="th text-right whitespace-nowrap">Income (YTD)</th>
+                <th className="th text-right whitespace-nowrap">Expenses (YTD)</th>
+                <th className="th text-right whitespace-nowrap">Net (YTD)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {scorecard.rows.map((row) => (
+                <tr key={row.key}>
+                  <td className="td whitespace-nowrap font-medium">{row.name}</td>
+                  <td className="td text-right money">{formatMoney(row.mtd.income)}</td>
+                  <td className="td text-right money">{formatMoney(row.mtd.expenses)}</td>
+                  <td className={`td text-right money font-medium ${netTone(row.mtd.net)}`}>{formatMoney(row.mtd.net)}</td>
+                  <td className="td text-right money">{formatMoney(row.ytd.income)}</td>
+                  <td className="td text-right money">{formatMoney(row.ytd.expenses)}</td>
+                  <td className={`td text-right money font-medium ${netTone(row.ytd.net)}`}>{formatMoney(row.ytd.net)}</td>
+                </tr>
+              ))}
+              <tr className="total-row">
+                <td className="td font-bold">Total</td>
+                <td className="td text-right money font-bold">{formatMoney(scorecard.mtd.income)}</td>
+                <td className="td text-right money font-bold">{formatMoney(scorecard.mtd.expenses)}</td>
+                <td className={`td text-right money font-bold ${netTone(scorecard.mtd.net)}`}>{formatMoney(scorecard.mtd.net)}</td>
+                <td className="td text-right money font-bold">{formatMoney(scorecard.ytd.income)}</td>
+                <td className="td text-right money font-bold">{formatMoney(scorecard.ytd.expenses)}</td>
+                <td className={`td text-right money font-bold ${netTone(scorecard.ytd.net)}`}>{formatMoney(scorecard.ytd.net)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="card">
