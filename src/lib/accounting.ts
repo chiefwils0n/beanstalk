@@ -6,6 +6,7 @@ import { buildForm8825 } from "./form8825";
 import { buildTaxReadiness } from "./taxReadiness";
 import { buildPartnerCapital } from "./partnerCapital";
 import { depreciationSchedule } from "./fixedAssets";
+import { derivePayments } from "./loans";
 
 export type AccountNode = {
   account: Account;
@@ -512,7 +513,9 @@ export async function mortgageInterest(businessId: string, year: number) {
         liabilityAccount: true,
         payments: {
           where: { date: { gte: from, lte: to } },
-          include: { entry: { include: { lines: { select: { accountId: true, classId: true } } } } },
+          include: {
+            entry: { include: { lines: { select: { accountId: true, classId: true, debit: true, credit: true } } } },
+          },
         },
       },
     }),
@@ -530,7 +533,11 @@ export async function mortgageInterest(businessId: string, year: number) {
         if (l.accountId === loan.interestAccountId && l.classId) classIds.add(l.classId);
       }
     }
-    const posted = loan.payments.filter((p) => !p.entry || p.entry.status === "POSTED");
+    // Splits come from the ledger entries; a voided entry's payment doesn't count.
+    const posted = derivePayments(
+      loan,
+      loan.payments.filter((p) => !p.entry || p.entry.status === "POSTED")
+    );
     const raw = balances.get(loan.liabilityAccountId) ?? { debit: 0, credit: 0 };
     return {
       id: loan.id,

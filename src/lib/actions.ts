@@ -9,7 +9,7 @@ import { checkPassword, createSession, SESSION_COOKIE, SESSION_TTL_MS } from "./
 import { seedChartOfAccounts } from "./coa";
 import { parseDate, parseMoney, toDateInput } from "./money";
 import { postOccurrence, runDueRecurring, advanceDate } from "./recurring";
-import { standardPayment, monthlyRate, loanPaymentFromLines } from "./loans";
+import { standardPayment, monthlyRate, loanPaymentFromLines, outstandingBalance } from "./loans";
 import { checkBalanced } from "./ledger";
 import { lockedDateError } from "./periodLock";
 import { CASH_FLOW_SECTIONS } from "./cashFlow";
@@ -1408,10 +1408,10 @@ export async function recordLoanPayment(
 ): Promise<{ error?: string }> {
   const loan = await prisma.loan.findUniqueOrThrow({
     where: { id: loanId },
-    include: { payments: true },
+    include: { payments: { include: { entry: { include: { lines: true } } } } },
   });
-  const paidPrincipal = loan.payments.reduce((s, p) => s + p.principal, 0);
-  const balance = loan.principal - paidPrincipal;
+  // Balance from the ledger entries, the same source the loan page shows.
+  const balance = outstandingBalance(loan, loan.payments);
   if (balance <= 0) return { error: "This loan is already paid off" };
   if (input.extra < 0) return { error: "Extra principal cannot be negative" };
   const locked = await lockError(loan.businessId, [parseDate(input.date)]);

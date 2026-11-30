@@ -143,6 +143,19 @@ export function derivePayments(
     .sort((a, b) => +a.date - +b.date);
 }
 
+/**
+ * What is still owed: original principal less the principal of every payment,
+ * read from the ledger (see derivePayments). Anything that calculates the next
+ * payment must start from this, never from the stored payment snapshots — a
+ * snapshot goes stale when its entry is edited in the register.
+ */
+export function outstandingBalance(
+  loan: { principal: number; liabilityAccountId: string; interestAccountId: string },
+  raw: RawLoanPayment[]
+): number {
+  return loan.principal - derivePayments(loan, raw).reduce((s, p) => s + p.principal, 0);
+}
+
 /** Current position of a loan given its recorded payments. */
 export function loanState(loan: LoanLike, payments: PaymentLike[]) {
   const paidPrincipal = payments.reduce((s, p) => s + p.principal, 0);

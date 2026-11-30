@@ -7,6 +7,7 @@ import {
   nextPaymentSplit,
   loanState,
   derivePayments,
+  outstandingBalance,
 } from "../src/lib/loans";
 import { parseDate, toDateInput } from "../src/lib/money";
 
@@ -138,5 +139,40 @@ describe("derivePayments — ledger is the source of truth", () => {
     ]);
     expect(p.principal).toBe(11111);
     expect(p.interest).toBe(222);
+  });
+});
+
+describe("outstandingBalance", () => {
+  const loan = { principal: 1000000, liabilityAccountId: "liab", interestAccountId: "int" };
+  const date = new Date("2026-04-10T00:00:00Z");
+
+  it("uses the ledger entry, not a stale stored snapshot", () => {
+    const balance = outstandingBalance(loan, [
+      {
+        // Snapshot says 204.50 of principal; the entry was posted with 205.70.
+        id: "p1", date, principal: 20450, interest: 33794, extra: 0, entryId: "e1",
+        entry: {
+          status: "POSTED",
+          date,
+          lines: [
+            { accountId: "liab", debit: 20570, credit: 0 },
+            { accountId: "int", debit: 33674, credit: 0 },
+            { accountId: "bank", debit: 0, credit: 54244 },
+          ],
+        },
+      },
+    ]);
+    expect(balance).toBe(1000000 - 20570);
+  });
+
+  it("ignores voided payments and falls back to the snapshot when no entry is linked", () => {
+    const balance = outstandingBalance(loan, [
+      {
+        id: "p1", date, principal: 30000, interest: 100, extra: 0, entryId: "e1",
+        entry: { status: "VOID", date, lines: [{ accountId: "liab", debit: 30000, credit: 0 }] },
+      },
+      { id: "p2", date, principal: 15000, interest: 100, extra: 0, entryId: null, entry: null },
+    ]);
+    expect(balance).toBe(1000000 - 15000);
   });
 });
