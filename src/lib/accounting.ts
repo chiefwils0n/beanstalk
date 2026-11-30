@@ -1,6 +1,7 @@
 import { prisma } from "./db";
 import { signedBalance } from "./types";
 import type { Account } from "@prisma/client";
+import { buildTaxSummaryByState, type TaxAllocation } from "./taxByState";
 
 export type AccountNode = {
   account: Account;
@@ -422,4 +423,29 @@ export async function taxSummary(businessId: string, year: number) {
   const totalIncome = incomeGroups.reduce((s, g) => s + g.total, 0);
   const totalExpenses = expenseGroups.reduce((s, g) => s + g.total, 0);
   return { year, from, to, incomeGroups, expenseGroups, totalIncome, totalExpenses, netProfit: totalIncome - totalExpenses };
+}
+
+/**
+ * Tax Summary with one column per state. A line's state comes from its class
+ * (Settings → Classes); `allocate` controls what happens to the rest.
+ */
+export async function taxSummaryByState(
+  businessId: string,
+  year: number,
+  allocate: TaxAllocation = "none"
+) {
+  const from = new Date(Date.UTC(year, 0, 1));
+  const to = new Date(Date.UTC(year, 11, 31));
+  const [accounts, lines, classes] = await Promise.all([
+    prisma.account.findMany({ where: { businessId, type: { in: ["INCOME", "EXPENSE"] } } }),
+    prisma.journalLine.findMany({
+      where: {
+        account: { businessId, type: { in: ["INCOME", "EXPENSE"] } },
+        entry: { businessId, status: "POSTED", date: { gte: from, lte: to } },
+      },
+      select: { accountId: true, classId: true, debit: true, credit: true },
+    }),
+    prisma.class.findMany({ where: { businessId }, orderBy: { name: "asc" } }),
+  ]);
+  return { year, from, to, ...buildTaxSummaryByState({ accounts, lines, classes, allocate }) };
 }

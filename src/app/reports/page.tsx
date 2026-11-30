@@ -57,6 +57,11 @@ const REPORTS = [
     title: "Tax Summary",
     description: "Income and deductible expenses grouped by tax line for your accountant.",
   },
+  {
+    href: "/reports/tax-summary-by-state",
+    title: "Tax Summary by State",
+    description: "The tax summary with a column per state, from each class's state — for state returns.",
+  },
 ];
 
 export default async function ReportsPage() {

@@ -13,6 +13,7 @@ import { standardPayment, monthlyRate, loanPaymentFromLines } from "./loans";
 import { checkBalanced } from "./ledger";
 import { lockedDateError } from "./periodLock";
 import { CASH_FLOW_SECTIONS } from "./cashFlow";
+import { normalizeState } from "./taxByState";
 import {
   entryLinesForSplit,
   findCategoryRule,
@@ -257,7 +258,8 @@ export async function createClass(formData: FormData) {
   const business = await requireBusiness();
   const name = str(formData, "name");
   if (!name) throw new Error("Class name is required");
-  await prisma.class.create({ data: { businessId: business.id, name } });
+  const state = normalizeState(str(formData, "state"));
+  await prisma.class.create({ data: { businessId: business.id, name, state } });
   revalidatePath("/settings/classes");
 }
 
@@ -265,8 +267,10 @@ export async function updateClass(formData: FormData) {
   const id = str(formData, "id");
   const name = str(formData, "name");
   if (!name) throw new Error("Class name is required");
-  await prisma.class.update({ where: { id }, data: { name } });
+  const state = normalizeState(str(formData, "state"));
+  await prisma.class.update({ where: { id }, data: { name, state } });
   revalidatePath("/settings/classes");
+  revalidatePath("/reports/tax-summary-by-state");
 }
 
 export async function deleteClass(formData: FormData) {

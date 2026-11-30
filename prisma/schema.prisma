@@ -118,6 +118,9 @@ model Class {
   id         String @id @default(cuid())
   businessId String
   name       String
+  // Optional US state (two-letter code) this class files in — drives the
+  // Tax Summary by State report. Null = not tied to a state (e.g. overhead).
+  state      String?
 
   business       Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)
   lines          JournalLine[]

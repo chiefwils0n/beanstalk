@@ -7,6 +7,7 @@ import {
   balanceSheet,
   trialBalance,
   taxSummary,
+  taxSummaryByState,
   type AccountNode,
   type ClassColumn,
   type ClassMatrixNode,
@@ -207,6 +208,52 @@ export async function GET(request: NextRequest) {
         ]),
         ["Total expenses", data.totalExpenses],
         ["Net profit", data.netProfit],
+      ];
+      break;
+    }
+    case "tax-summary-by-state": {
+      const year = Number(params.get("year") ?? today.getUTCFullYear() - 1);
+      const data = await taxSummaryByState(
+        business.id,
+        year,
+        params.get("allocate") === "income" ? "income" : "none"
+      );
+      const cols = data.columns;
+      const groupRows = (groups: typeof data.incomeGroups): (string | number)[][] =>
+        groups.flatMap((group): (string | number)[][] => [
+          [group.taxLine, ...cols.map((c) => group.values[c.key]), group.total],
+          ...group.accounts.map((a): (string | number)[] => [
+            `  ${a.account.name}`,
+            ...cols.map((c) => a.values[c.key]),
+            a.total,
+          ]),
+        ]);
+      const totalRow = (label: string, totals: Record<string, number>, grand: number): (string | number)[] => [
+        label,
+        ...cols.map((c) => totals[c.key]),
+        grand,
+      ];
+      filename = `tax-summary-by-state_${year}.csv`;
+      rows = [
+        [`Tax Summary by State ${year} — ${business.name}`],
+        ...(data.allocated
+          ? [
+              [
+                `No-state activity spread by share of income: ${cols
+                  .map((c) => `${c.label} ${(data.shares[c.key] * 100).toFixed(1)}%`)
+                  .join("; ")}`,
+              ],
+            ]
+          : []),
+        ["Tax line", ...cols.map((c) => c.label), "Total"],
+        ["Classes", ...cols.map((c) => c.sources.join("; ")), ""],
+        ["Income"],
+        ...groupRows(data.incomeGroups),
+        totalRow("Total income", data.incomeTotals, data.totalIncome),
+        ["Expenses"],
+        ...groupRows(data.expenseGroups),
+        totalRow("Total expenses", data.expenseTotals, data.totalExpenses),
+        totalRow("Net profit", data.netTotals, data.netProfit),
       ];
       break;
     }
