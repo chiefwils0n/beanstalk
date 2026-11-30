@@ -6,6 +6,11 @@ import { signedBalance } from "./types";
 import { form8825LineOf } from "./form8825";
 import { billsDueSoon, buildRentStatus, staleReconciliations, type RentLine } from "./dashboard";
 
+/** Loans that aren't in the loan tracker still shouldn't count as bank or card accounts. */
+function isDebtAccountName(name: string): boolean {
+  return /\b(loan|mortgage|note payable|notes payable|line of credit|heloc)\b/i.test(name);
+}
+
 /** How many months of history decide who is expected to pay rent this month. */
 const RENT_LOOKBACK_MONTHS = 3;
 
@@ -100,10 +105,11 @@ export type AttentionItem = { key: string; text: string; href: string };
 /** Short list of things worth fixing, each linking to where it is fixed. */
 export async function needsAttention(businessId: string, today: Date, lockDate: Date | null): Promise<AttentionItem[]> {
   const year = today.getUTCFullYear();
-  const [checks, recs, bills] = await Promise.all([
+  const [checks, recs, bills, loans] = await Promise.all([
     taxReadiness(businessId, year, lockDate),
     prisma.reconciliation.groupBy({ by: ["accountId"], where: { businessId }, _max: { statementDate: true } }),
     openBills(businessId, today),
+    prisma.loan.findMany({ where: { businessId }, select: { liabilityAccountId: true } }),
   ]);
   const items: AttentionItem[] = [];
   const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -124,16 +130,23 @@ export async function needsAttention(businessId: string, today: Date, lockDate: 
     items.push({ key: "catch-all", text: `${plural(catchAll.rows.length, "catch-all account")} with ${year} postings to recategorize`, href: readinessHref });
   }
 
+  // Bank and card accounts only: a loan balance is tracked by its payment
+  // schedule, so a mortgage reconciled once shouldn't nag forever.
+  const loanAccountIds = new Set(loans.map((l) => l.liabilityAccountId));
   const stale = staleReconciliations(
-    recs.filter((r) => r._max.statementDate).map((r) => ({ accountId: r.accountId, lastStatementDate: r._max.statementDate! })),
+    recs
+      .filter((r) => r._max.statementDate && !loanAccountIds.has(r.accountId))
+      .map((r) => ({ accountId: r.accountId, lastStatementDate: r._max.statementDate! })),
     today
   );
   if (stale.length) {
-    const names = await prisma.account.findMany({
-      where: { id: { in: stale.map((s) => s.accountId) }, isArchived: false },
-      orderBy: { code: "asc" },
-      select: { name: true },
-    });
+    const names = (
+      await prisma.account.findMany({
+        where: { id: { in: stale.map((s) => s.accountId) }, isArchived: false },
+        orderBy: { code: "asc" },
+        select: { name: true },
+      })
+    ).filter((a) => !isDebtAccountName(a.name));
     if (names.length) {
       items.push({
         key: "reconcile",
