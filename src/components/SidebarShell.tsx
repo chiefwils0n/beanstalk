@@ -37,10 +37,13 @@ export function SidebarShell({
           onClick={toggle}
           aria-expanded={!collapsed}
           aria-label={collapsed ? "Expand menu" : "Collapse menu"}
-          title={collapsed ? "Expand menu" : "Collapse menu"}
-          className="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+          title={collapsed ? undefined : "Collapse menu"}
+          className="rail-item rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
         >
           <NavIcon name={collapsed ? "expand" : "collapse"} />
+          <span className="rail-only rail-label" aria-hidden>
+            Expand menu
+          </span>
         </button>
       </div>
       {children}

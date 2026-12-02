@@ -37,9 +37,12 @@ export async function Sidebar() {
     <SidebarShell
       initialCollapsed={collapsed}
       logo={
-        <Link href="/" title="Beanstalk" className="flex items-center gap-2 px-1 text-lg font-bold">
+        <Link href="/" className="rail-item flex items-center gap-2 px-1 text-lg font-bold">
           <span className="text-emerald-600">🌱</span>
           <span className={WHEN_OPEN}>Beanstalk</span>
+          <span className="rail-only rail-label" aria-hidden>
+            Dashboard
+          </span>
         </Link>
       }
     >
@@ -60,9 +63,9 @@ export async function Sidebar() {
         <ThemeToggle />
         {authEnabled() && (
           <form action={logoutAction}>
-            <button className="btn btn-sm w-full justify-center" title="Log out">
-              <NavIcon name="logout" className={`hidden group-data-[collapsed=true]/sidebar:block`} />
-              <span className={WHEN_OPEN}>Log out</span>
+            <button className="rail-item btn btn-sm w-full justify-center">
+              <NavIcon name="logout" className="rail-only" />
+              <span className="rail-label">Log out</span>
             </button>
           </form>
         )}

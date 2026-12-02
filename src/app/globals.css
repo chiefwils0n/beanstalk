@@ -61,4 +61,20 @@ body {
   .grand-total-row > td {
     @apply border-t-2 border-zinc-300 bg-zinc-200/80 dark:border-zinc-600 dark:bg-zinc-800;
   }
+  /* Collapsed sidebar: each item's label becomes a tooltip beside its icon,
+     shown at once on hover or keyboard focus. `.rail-item` is the link or
+     button, `.rail-label` its text; `.rail-only` exists only while collapsed. */
+  aside[data-collapsed="false"] .rail-only {
+    @apply hidden;
+  }
+  aside[data-collapsed="true"] .rail-item {
+    @apply relative;
+  }
+  aside[data-collapsed="true"] .rail-label {
+    @apply pointer-events-none invisible absolute top-1/2 left-full z-50 ml-3 -translate-y-1/2 rounded-md bg-zinc-900 px-2 py-1 text-xs font-medium whitespace-nowrap text-white opacity-0 shadow-lg transition-opacity duration-100 dark:bg-zinc-100 dark:text-zinc-900;
+  }
+  aside[data-collapsed="true"] .rail-item:hover > .rail-label,
+  aside[data-collapsed="true"] .rail-item:focus-visible > .rail-label {
+    @apply visible opacity-100;
+  }
 }
