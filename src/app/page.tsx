@@ -15,6 +15,44 @@ const RENT_BADGES: Record<RentStatus, { text: string; className: string }> = {
   unpaid: { text: "Not yet", className: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300" },
 };
 
+// Tinted header band with a left accent, in the same palette as the summary
+// cards above and the report section headers. Literal class names so Tailwind
+// keeps them.
+const PANEL_TONES = {
+  amber: "border-l-amber-500 bg-amber-50 dark:bg-amber-950/40",
+  emerald: "border-l-emerald-500 bg-emerald-50 dark:bg-emerald-950/40",
+  sky: "border-l-sky-500 bg-sky-50 dark:bg-sky-950/40",
+  indigo: "border-l-indigo-500 bg-indigo-50 dark:bg-indigo-950/40",
+  slate: "border-l-slate-500 bg-slate-100 dark:bg-slate-800/40",
+  rose: "border-l-rose-500 bg-rose-50 dark:bg-rose-950/40",
+} as const;
+
+/** A dashboard panel: coloured header (title on the left, optional link or note on the right) over its content. */
+function Panel({
+  title,
+  tone,
+  aside,
+  flush = false,
+  children,
+}: {
+  title: string;
+  tone: keyof typeof PANEL_TONES;
+  aside?: React.ReactNode;
+  /** Content runs edge to edge (wide tables) instead of being padded. */
+  flush?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="card overflow-hidden p-0">
+      <header className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-l-4 px-4 py-2.5 ${PANEL_TONES[tone]}`}>
+        <h2 className="font-semibold">{title}</h2>
+        {aside}
+      </header>
+      <div className={flush ? "overflow-x-auto" : "px-4 py-3"}>{children}</div>
+    </section>
+  );
+}
+
 /** Net amounts read red when negative. */
 function netTone(value: number): string {
   return value < 0 ? "text-red-600 dark:text-red-400" : "";
@@ -125,8 +163,7 @@ export default async function Dashboard() {
       </div>
 
       {attention.length > 0 && (
-        <div className="card">
-          <h2 className="mb-2 font-semibold">Needs attention</h2>
+        <Panel title="Needs attention" tone="amber">
           <ul className="flex flex-col gap-1 text-sm">
             {attention.map((item) => (
               <li key={item.key} className="flex items-baseline gap-2">
@@ -139,17 +176,19 @@ export default async function Dashboard() {
               </li>
             ))}
           </ul>
-        </div>
+        </Panel>
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="card">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-semibold">Cash on hand</h2>
-            <Link href="/reconcile" className="text-sm text-emerald-600 hover:underline">
+        <Panel
+          title="Cash on hand"
+          tone="emerald"
+          aside={
+            <Link href="/reconcile" className="text-sm text-emerald-700 hover:underline dark:text-emerald-400">
               Reconcile
             </Link>
-          </div>
+          }
+        >
           {cash.rows.length === 0 ? (
             <p className="text-sm text-zinc-500">No bank accounts with a balance yet.</p>
           ) : (
@@ -175,17 +214,19 @@ export default async function Dashboard() {
               </tbody>
             </table>
           )}
-        </div>
+        </Panel>
 
-        <div className="card">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-semibold">Rent received — {monthName}</h2>
-            {rent.rows.length > 0 && (
-              <span className="text-sm text-zinc-500">
+        <Panel
+          title={`Rent received — ${monthName}`}
+          tone="sky"
+          aside={
+            rent.rows.length > 0 && (
+              <span className="text-sm text-zinc-600 dark:text-zinc-400">
                 {formatMoney(rent.received)} of {formatMoney(rent.expected)} expected
               </span>
-            )}
-          </div>
+            )
+          }
+        >
           {rent.rows.length === 0 ? (
             <p className="text-sm text-zinc-500">
               {rent.hasRentAccounts
@@ -225,22 +266,25 @@ export default async function Dashboard() {
               </tbody>
             </table>
           )}
-        </div>
+        </Panel>
       </div>
 
       {scorecard.rows.length > 0 && (
-        <div className="card overflow-x-auto p-0">
-          <div className="flex items-center justify-between p-4 pb-2">
-            <h2 className="font-semibold">By class</h2>
+        <Panel
+          title="Segment performance"
+          tone="indigo"
+          flush
+          aside={
             <div className="flex gap-3 text-sm">
-              <Link href={`/reports/profit-loss-by-class?${monthRange}`} className="text-emerald-600 hover:underline">
+              <Link href={`/reports/profit-loss-by-class?${monthRange}`} className="text-emerald-700 hover:underline dark:text-emerald-400">
                 {monthName} detail
               </Link>
-              <Link href={`/reports/profit-loss-by-class?${yearRange}`} className="text-emerald-600 hover:underline">
+              <Link href={`/reports/profit-loss-by-class?${yearRange}`} className="text-emerald-700 hover:underline dark:text-emerald-400">
                 Year detail
               </Link>
             </div>
-          </div>
+          }
+        >
           <table className="w-full">
             <thead>
               <tr>
@@ -276,17 +320,19 @@ export default async function Dashboard() {
               </tr>
             </tbody>
           </table>
-        </div>
+        </Panel>
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="card">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-semibold">Recent transactions</h2>
-            <Link href="/transactions" className="text-sm text-emerald-600 hover:underline">
+        <Panel
+          title="Recent transactions"
+          tone="slate"
+          aside={
+            <Link href="/transactions" className="text-sm text-emerald-700 hover:underline dark:text-emerald-400">
               View all
             </Link>
-          </div>
+          }
+        >
           {recentEntries.length === 0 ? (
             <p className="text-sm text-zinc-500">No transactions yet.</p>
           ) : (
@@ -317,15 +363,17 @@ export default async function Dashboard() {
               </tbody>
             </table>
           )}
-        </div>
+        </Panel>
 
-        <div className="card">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-semibold">Open invoices</h2>
-            <Link href="/invoices" className="text-sm text-emerald-600 hover:underline">
+        <Panel
+          title="Open invoices"
+          tone="rose"
+          aside={
+            <Link href="/invoices" className="text-sm text-emerald-700 hover:underline dark:text-emerald-400">
               View all
             </Link>
-          </div>
+          }
+        >
           {openInvoices.length === 0 ? (
             <p className="text-sm text-zinc-500">No open invoices.</p>
           ) : (
@@ -351,7 +399,7 @@ export default async function Dashboard() {
               </tbody>
             </table>
           )}
-        </div>
+        </Panel>
       </div>
     </div>
   );
