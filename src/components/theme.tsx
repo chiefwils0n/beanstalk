@@ -32,9 +32,10 @@ export function ThemeToggle() {
       type="button"
       onClick={toggle}
       className="btn btn-sm w-full justify-center"
-      title="Toggle theme"
+      title={dark ? "Switch to light mode" : "Switch to dark mode"}
     >
-      {dark ? "☀️ Light mode" : "🌙 Dark mode"}
+      <span aria-hidden>{dark ? "☀️" : "🌙"}</span>
+      <span className="group-data-[collapsed=true]/sidebar:sr-only">{dark ? "Light mode" : "Dark mode"}</span>
     </button>
   );
 }
