@@ -59,7 +59,7 @@ export default async function ReportsPage() {
         const tone = TONES[section.tone];
         return (
           <section key={section.id} id={section.id} aria-labelledby={`${section.id}-title`} className={`card scroll-mt-4 border-l-4 px-3 py-3 ${tone.bar}`}>
-            <div className="flex flex-wrap items-baseline gap-x-3 px-2">
+            <div className="px-2">
               <h2 id={`${section.id}-title`} className="font-semibold">
                 {section.title}
               </h2>
