@@ -1,117 +1,90 @@
 import Link from "next/link";
 import { requireBusiness } from "../../lib/business";
+import { REPORT_SECTIONS, type ReportLink, type ReportSection } from "../../lib/reportCatalog";
 
-const REPORTS = [
-  {
-    href: "/reports/profit-loss",
-    title: "Profit & Loss",
-    description: "Income and expenses over a period, with net income.",
+// Literal class names so Tailwind keeps them.
+const TONES: Record<ReportSection["tone"], { bar: string; chip: string; hover: string }> = {
+  emerald: {
+    bar: "border-l-emerald-500",
+    chip: "hover:border-emerald-400 dark:hover:border-emerald-600",
+    hover: "hover:bg-emerald-50 dark:hover:bg-emerald-950/40",
   },
-  {
-    href: "/reports/profit-loss-by-class",
-    title: "Profit & Loss by Class",
-    description: "Income and expenses with each class as a side-by-side column.",
+  indigo: {
+    bar: "border-l-indigo-500",
+    chip: "hover:border-indigo-400 dark:hover:border-indigo-600",
+    hover: "hover:bg-indigo-50 dark:hover:bg-indigo-950/40",
   },
-  {
-    href: "/reports/balance-sheet",
-    title: "Balance Sheet",
-    description: "Assets, liabilities, and equity as of a date.",
+  amber: {
+    bar: "border-l-amber-500",
+    chip: "hover:border-amber-400 dark:hover:border-amber-600",
+    hover: "hover:bg-amber-50 dark:hover:bg-amber-950/40",
   },
-  {
-    href: "/reports/trial-balance",
-    title: "Trial Balance",
-    description: "Debit and credit totals for every account — verify the books balance.",
+  rose: {
+    bar: "border-l-rose-500",
+    chip: "hover:border-rose-400 dark:hover:border-rose-600",
+    hover: "hover:bg-rose-50 dark:hover:bg-rose-950/40",
   },
-  {
-    href: "/reports/general-ledger",
-    title: "General Ledger",
-    description: "Every posted line, filterable by account and date.",
-  },
-  {
-    href: "/reports/cash-flow",
-    title: "Cash Flow Statement",
-    description: "Where cash came from and went: operating, investing, and financing.",
-  },
-  {
-    href: "/reports/receivables-ageing",
-    title: "Receivables Ageing",
-    description: "Unpaid invoices by customer and how overdue they are.",
-  },
-  {
-    href: "/reports/payables-ageing",
-    title: "Payables Ageing",
-    description: "Unpaid bills by vendor and how overdue they are.",
-  },
-  {
-    href: "/reports/budget-vs-actual",
-    title: "Budget vs. Actual",
-    description: "Income and expenses against the monthly budget you set.",
-  },
-  {
-    href: "/reports/vendor-payments",
-    title: "1099 Vendor Payments",
-    description: "Cash paid to each vendor for the year, flagged at the 1099 threshold.",
-  },
-  {
-    href: "/reports/form-1099-int",
-    title: "Form 1099-INT",
-    description: "Interest paid to each payee for the year, with a filled-in Form 1099-INT to download.",
-  },
-  {
-    href: "/reports/tax-summary",
-    title: "Tax Summary",
-    description: "Income and deductible expenses grouped by tax line for your accountant.",
-  },
-  {
-    href: "/reports/tax-summary-by-state",
-    title: "Tax Summary by State",
-    description: "The tax summary with a column per state, from each class's state — for state returns.",
-  },
-  {
-    href: "/reports/form-8825",
-    title: "Form 8825 View",
-    description: "Rental income and expenses per property in Form 8825 line order, for partnership and S corp returns.",
-  },
-  {
-    href: "/reports/tax-readiness",
-    title: "Tax Readiness Check",
-    description: "Pre-filing checklist: unclassed lines, unmapped accounts, catch-all balances, unreconciled accounts.",
-  },
-  {
-    href: "/reports/mortgage-interest",
-    title: "Mortgage Interest by Property",
-    description: "Interest and principal paid on each loan for the year, tied to the ledger.",
-  },
-  {
-    href: "/reports/partner-capital",
-    title: "Partner Capital",
-    description: "Each partner's capital for the year: beginning, contributions, share of income, distributions, ending.",
-  },
-  {
-    href: "/reports/fixed-assets",
-    title: "Fixed Assets & Depreciation",
-    description: "Straight-line depreciation schedule by class, compared with depreciation in the ledger.",
-  },
-  {
-    href: "/reports/tax-packet",
-    title: "Year-End Tax Packet",
-    description: "Every tax-time report for a year in one download.",
-  },
-];
+};
+
+function ReportRow({ report, hover }: { report: ReportLink; hover: string }) {
+  return (
+    <Link href={report.href} className={`group flex items-start justify-between gap-2 rounded-md px-2 py-1 ${hover}`}>
+      <span>
+        <span className="block text-sm font-medium">{report.title}</span>
+        <span className="block text-xs text-zinc-500 dark:text-zinc-400">{report.description}</span>
+      </span>
+      <span aria-hidden className="mt-0.5 text-zinc-300 transition-transform group-hover:translate-x-0.5 group-hover:text-zinc-500 dark:text-zinc-600">
+        →
+      </span>
+    </Link>
+  );
+}
 
 export default async function ReportsPage() {
   await requireBusiness();
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="page-title">Reports</h1>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {REPORTS.map((report) => (
-          <Link key={report.href} href={report.href} className="card hover:border-emerald-400 dark:hover:border-emerald-600">
-            <h2 className="font-semibold">{report.title}</h2>
-            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{report.description}</p>
-          </Link>
-        ))}
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <h1 className="page-title">Reports</h1>
+        <nav aria-label="Report sections" className="flex flex-wrap gap-2">
+          {REPORT_SECTIONS.map((section) => (
+            <a key={section.id} href={`#${section.id}`} className={`btn btn-sm ${TONES[section.tone].chip}`}>
+              {section.title}
+            </a>
+          ))}
+        </nav>
       </div>
+
+      {REPORT_SECTIONS.map((section) => {
+        const tone = TONES[section.tone];
+        return (
+          <section key={section.id} id={section.id} aria-labelledby={`${section.id}-title`} className={`card scroll-mt-4 border-l-4 px-3 py-3 ${tone.bar}`}>
+            <div className="flex flex-wrap items-baseline gap-x-3 px-2">
+              <h2 id={`${section.id}-title`} className="font-semibold">
+                {section.title}
+              </h2>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">{section.tagline}</p>
+            </div>
+
+            <div className="mt-1.5 flex flex-col gap-2">
+              {section.groups.map((group, i) => (
+                <div key={group.label ?? i}>
+                  {group.label && (
+                    <h3 className="px-2 text-[11px] font-semibold tracking-wide text-zinc-400 uppercase dark:text-zinc-500">
+                      {group.label}
+                    </h3>
+                  )}
+                  <div className="grid grid-cols-1 gap-x-2 sm:grid-cols-2">
+                    {group.reports.map((report) => (
+                      <ReportRow key={report.href} report={report} hover={tone.hover} />
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+      })}
     </div>
   );
 }
