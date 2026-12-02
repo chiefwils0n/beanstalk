@@ -15,16 +15,16 @@ const RENT_BADGES: Record<RentStatus, { text: string; className: string }> = {
   unpaid: { text: "Not yet", className: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300" },
 };
 
-// Tinted header band with a left accent, in the same palette as the summary
+// Tinted header band, in the same palette as the summary
 // cards above and the report section headers. Literal class names so Tailwind
 // keeps them.
 const PANEL_TONES = {
-  amber: "border-l-amber-500 bg-amber-50 dark:bg-amber-950/40",
-  emerald: "border-l-emerald-500 bg-emerald-50 dark:bg-emerald-950/40",
-  sky: "border-l-sky-500 bg-sky-50 dark:bg-sky-950/40",
-  indigo: "border-l-indigo-500 bg-indigo-50 dark:bg-indigo-950/40",
-  slate: "border-l-slate-500 bg-slate-100 dark:bg-slate-800/40",
-  rose: "border-l-rose-500 bg-rose-50 dark:bg-rose-950/40",
+  amber: "bg-amber-50 dark:bg-amber-950/40",
+  emerald: "bg-emerald-50 dark:bg-emerald-950/40",
+  sky: "bg-sky-50 dark:bg-sky-950/40",
+  indigo: "bg-indigo-50 dark:bg-indigo-950/40",
+  slate: "bg-slate-100 dark:bg-slate-800/40",
+  rose: "bg-rose-50 dark:bg-rose-950/40",
 } as const;
 
 /** A dashboard panel: coloured header (title on the left, optional link or note on the right) over its content. */
@@ -44,7 +44,7 @@ function Panel({
 }) {
   return (
     <section className="card overflow-hidden p-0">
-      <header className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-l-4 px-4 py-2.5 ${PANEL_TONES[tone]}`}>
+      <header className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2.5 ${PANEL_TONES[tone]}`}>
         <h2 className="font-semibold">{title}</h2>
         {aside}
       </header>
@@ -98,16 +98,16 @@ export default async function Dashboard() {
     { label: "Total liabilities", value: bs.totalLiabilities, tone: "amber", icon: "liability" },
   ];
 
-  // Colored tint + left accent per tone; text stays neutral (black/white) for
+  // Colored tint per tone; text stays neutral (black/white) for
   // readability, matching the Chart of Accounts and report headers.
   const labelText = "text-zinc-600 dark:text-zinc-400";
   const valueText = "text-zinc-900 dark:text-zinc-100";
   const toneStyles: Record<string, { wrap: string; label: string; value: string }> = {
-    emerald: { wrap: "border-l-emerald-500 bg-emerald-50 dark:bg-emerald-950/40", label: labelText, value: valueText },
-    rose: { wrap: "border-l-rose-500 bg-rose-50 dark:bg-rose-950/40", label: labelText, value: valueText },
-    sky: { wrap: "border-l-sky-500 bg-sky-50 dark:bg-sky-950/40", label: labelText, value: valueText },
-    indigo: { wrap: "border-l-indigo-500 bg-indigo-50 dark:bg-indigo-950/40", label: labelText, value: valueText },
-    amber: { wrap: "border-l-amber-500 bg-amber-50 dark:bg-amber-950/40", label: labelText, value: valueText },
+    emerald: { wrap: "bg-emerald-50 dark:bg-emerald-950/40", label: labelText, value: valueText },
+    rose: { wrap: "bg-rose-50 dark:bg-rose-950/40", label: labelText, value: valueText },
+    sky: { wrap: "bg-sky-50 dark:bg-sky-950/40", label: labelText, value: valueText },
+    indigo: { wrap: "bg-indigo-50 dark:bg-indigo-950/40", label: labelText, value: valueText },
+    amber: { wrap: "bg-amber-50 dark:bg-amber-950/40", label: labelText, value: valueText },
   };
 
   return (
@@ -140,7 +140,7 @@ export default async function Dashboard() {
           return (
             <div
               key={card.label}
-              className={`flex items-center gap-4 rounded-xl border-l-4 p-4 shadow-sm ${t.wrap}`}
+              className={`flex items-center gap-4 rounded-xl p-4 shadow-sm ${t.wrap}`}
             >
               <Image
                 src={`/icons/${card.icon}.png`}
