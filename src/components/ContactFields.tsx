@@ -7,10 +7,19 @@ export function ContactFields({
   contact,
   types,
   parents,
+  taxId = "",
+  taxIdLocked = false,
+  taxIdEncrypted = false,
 }: {
   contact?: Contact;
   types: ContactType[];
   parents: ParentOption[];
+  /** The contact's tax ID, already decrypted by the page (never read contact.taxId here). */
+  taxId?: string;
+  /** A tax ID is stored but can't be decrypted right now. */
+  taxIdLocked?: boolean;
+  /** Tax IDs are encrypted when saved. */
+  taxIdEncrypted?: boolean;
 }) {
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -79,15 +88,26 @@ export function ContactFields({
         <input name="zip" className="input" defaultValue={contact?.zip ?? ""} />
       </div>
       <div>
-        <label className="label">Tax ID (EIN or SSN, for 1099s)</label>
+        <label className="label">
+          Tax ID (EIN or SSN, for 1099s){taxIdEncrypted && " · stored encrypted"}
+        </label>
         <input
           name="taxId"
           className="input"
           inputMode="numeric"
           autoComplete="off"
-          placeholder="12-3456789"
-          defaultValue={contact?.taxId ?? ""}
+          placeholder={taxIdLocked ? "On file — encryption key unavailable" : "12-3456789"}
+          defaultValue={taxId}
         />
+        {taxIdLocked && (
+          <>
+            <input type="hidden" name="taxIdLocked" value="1" />
+            <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
+              A tax ID is on file but can&apos;t be decrypted right now. Leave this blank to keep it,
+              or type a new one to replace it.
+            </p>
+          </>
+        )}
       </div>
       <div className="sm:col-span-3">
         <label className="label">Notes</label>

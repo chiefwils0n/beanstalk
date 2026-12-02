@@ -4,6 +4,7 @@ import { prisma } from "../../../lib/db";
 import { updateContact } from "../../../lib/actions";
 import { formatMoney, formatDate } from "../../../lib/money";
 import { ContactFields } from "../../../components/ContactFields";
+import { openTaxId, taxIdKeyState } from "../../../lib/taxIdCrypto";
 
 export default async function ContactPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -12,6 +13,8 @@ export default async function ContactPage({ params }: { params: Promise<{ id: st
     include: { type: true, children: true, parent: true },
   });
   if (!contact) notFound();
+  const taxId = openTaxId(contact.taxId);
+  const taxIdEncrypted = taxIdKeyState().key !== null;
 
   const [types, siblings, lines, invoices] = await Promise.all([
     prisma.contactType.findMany({ where: { businessId: contact.businessId }, orderBy: { name: "asc" } }),
@@ -76,6 +79,9 @@ export default async function ContactPage({ params }: { params: Promise<{ id: st
             contact={contact}
             types={types}
             parents={siblings.map((s) => ({ id: s.id, name: s.name }))}
+            taxId={taxId.value ?? ""}
+            taxIdLocked={taxId.locked}
+            taxIdEncrypted={taxIdEncrypted}
           />
           <button className="btn btn-primary mt-4">Save</button>
         </form>

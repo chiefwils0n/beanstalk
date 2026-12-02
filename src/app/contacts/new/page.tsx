@@ -4,6 +4,7 @@ import { requireBusiness } from "../../../lib/business";
 import { ensureDefaultContactTypes } from "../../../lib/contacts";
 import { createContact } from "../../../lib/actions";
 import { ContactFields } from "../../../components/ContactFields";
+import { taxIdKeyState } from "../../../lib/taxIdCrypto";
 
 export default async function NewContactPage() {
   const business = await requireBusiness();
@@ -27,7 +28,7 @@ export default async function NewContactPage() {
       </div>
       <div className="card">
         <form action={createContact}>
-          <ContactFields types={types} parents={contacts} />
+          <ContactFields types={types} parents={contacts} taxIdEncrypted={taxIdKeyState().key !== null} />
           <div className="mt-4 flex items-center gap-2">
             <button className="btn btn-primary">Add contact</button>
             <Link href="/contacts" className="btn">

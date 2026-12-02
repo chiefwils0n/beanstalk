@@ -18,6 +18,7 @@
     "db:studio:sandbox": "DATABASE_URL=file:./sandbox.db prisma studio",
     "backup": "sh scripts/backup.sh",
     "sandbox:refresh": "node --env-file=.env scripts/sandbox-refresh.mjs",
+    "taxid": "tsx --env-file=.env scripts/tax-id-key.ts",
     "seed": "DATABASE_URL=file:./sandbox.db prisma migrate deploy && DATABASE_URL=file:./sandbox.db tsx prisma/seed.ts"
   },
   "dependencies": {

@@ -15,6 +15,7 @@ import { lockedDateError } from "./periodLock";
 import { CASH_FLOW_SECTIONS } from "./cashFlow";
 import { normalizeState } from "./taxByState";
 import { normalizeTaxId } from "./taxId";
+import { ENCRYPTED_PREFIX, sealTaxId, taxIdKeyState } from "./taxIdCrypto";
 import { ASSET_CATEGORIES, ASSET_CONVENTIONS } from "./fixedAssets";
 import {
   entryLinesForSplit,
@@ -882,11 +883,30 @@ function contactData(formData: FormData) {
   };
 }
 
+/**
+ * The value to store for a tax ID: encrypted when a key is configured. If the
+ * key has gone missing while encrypted tax IDs exist, refuse rather than write
+ * this one in plain text beside them.
+ */
+async function taxIdForStorage(plain: string | null): Promise<string | null> {
+  if (!plain) return null;
+  const state = taxIdKeyState();
+  if (!state.key && !state.error) {
+    const encrypted = await prisma.contact.count({ where: { taxId: { startsWith: ENCRYPTED_PREFIX } } });
+    if (encrypted > 0) {
+      throw new Error("The tax ID encryption key is missing, so the tax ID was not saved. Restore the key and try again.");
+    }
+  }
+  return sealTaxId(plain);
+}
+
 export async function createContact(formData: FormData) {
   const business = await requireBusiness();
   const data = contactData(formData);
   if (!data.name) throw new Error("Provide a display name, company, or first/last name");
-  await prisma.contact.create({ data: { businessId: business.id, ...data } });
+  await prisma.contact.create({
+    data: { businessId: business.id, ...data, taxId: await taxIdForStorage(data.taxId) },
+  });
   revalidatePath("/contacts");
   redirect("/contacts");
 }
@@ -895,7 +915,13 @@ export async function updateContact(id: string, formData: FormData) {
   const data = contactData(formData);
   if (!data.name) throw new Error("Provide a display name, company, or first/last name");
   if (data.parentId === id) throw new Error("A contact cannot be its own parent");
-  await prisma.contact.update({ where: { id }, data });
+  // A tax ID the form couldn't decrypt was shown blank: leaving it blank keeps the stored value.
+  const keepTaxId = str(formData, "taxIdLocked") === "1" && !data.taxId;
+  const { taxId, ...rest } = data;
+  await prisma.contact.update({
+    where: { id },
+    data: keepTaxId ? rest : { ...rest, taxId: await taxIdForStorage(taxId) },
+  });
   revalidatePath("/contacts");
   redirect("/contacts");
 }

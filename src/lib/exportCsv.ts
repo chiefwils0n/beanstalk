@@ -27,7 +27,14 @@ import { AGEING_BUCKETS, AGEING_LABELS, buildAgeing } from "./ageing";
 import { monthsBetween, parseYearMonth, type BudgetRow } from "./budget";
 import { default1099Threshold } from "./vendorPayments";
 import type { CashFlowRow } from "./cashFlow";
+import { openTaxId } from "./taxIdCrypto";
 import { FORM_8825_REVISION } from "./form8825";
+
+/** A stored tax ID in full for an export, or a marker when it can't be decrypted. */
+function exportedTaxId(stored: string | null): string {
+  const { value, locked } = openTaxId(stored);
+  return locked ? "[encrypted - key unavailable]" : (value ?? "");
+}
 
 function csvEscape(value: string): string {
   return /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
@@ -457,7 +464,7 @@ export async function reportCsv(
           .map((r): (string | number)[] => [
             r.contact.name,
             r.typeName ?? "",
-            r.contact.taxId ?? "",
+            exportedTaxId(r.contact.taxId),
             r.contact.address ?? "",
             r.contact.city ?? "",
             r.contact.state ?? "",

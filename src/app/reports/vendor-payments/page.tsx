@@ -4,6 +4,7 @@ import { vendorPaymentTotals } from "../../../lib/reports";
 import { default1099Threshold } from "../../../lib/vendorPayments";
 import { formatMoney, parseMoney, todayUTC } from "../../../lib/money";
 import { maskTaxId } from "../../../lib/taxId";
+import { openTaxId } from "../../../lib/taxIdCrypto";
 
 export default async function VendorPaymentsPage({
   searchParams,
@@ -31,6 +32,11 @@ export default async function VendorPaymentsPage({
   const under = rows.filter((r) => r.paid < threshold);
   const years = Array.from({ length: 6 }, (_, i) => currentYear - i);
   const missing = (r: (typeof rows)[number]) => !r.contact.address || !r.contact.zip;
+  /** Last four digits of a stored tax ID, or "Locked" when it can't be decrypted. */
+  const shownTaxId = (stored: string | null) => {
+    const { value, locked } = openTaxId(stored);
+    return locked ? "Locked" : maskTaxId(value);
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -135,7 +141,7 @@ export default async function VendorPaymentsPage({
                 </td>
                 <td className="td text-sm whitespace-nowrap text-zinc-500">
                   {r.contact.taxId ? (
-                    maskTaxId(r.contact.taxId)
+                    shownTaxId(r.contact.taxId)
                   ) : (
                     <Link href={`/contacts/${r.contact.id}`} className="text-amber-700 hover:underline dark:text-amber-300">
                       Missing
@@ -168,7 +174,7 @@ export default async function VendorPaymentsPage({
                 </td>
                 <td className="td text-zinc-500">{r.typeName ?? ""}</td>
                 <td className="td" />
-                <td className="td text-sm whitespace-nowrap text-zinc-500">{maskTaxId(r.contact.taxId)}</td>
+                <td className="td text-sm whitespace-nowrap text-zinc-500">{shownTaxId(r.contact.taxId)}</td>
                 <td className="td text-right money">{formatMoney(r.paid)}</td>
               </tr>
             ))}
