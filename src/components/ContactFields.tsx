@@ -78,6 +78,17 @@ export function ContactFields({
         <label className="label">ZIP</label>
         <input name="zip" className="input" defaultValue={contact?.zip ?? ""} />
       </div>
+      <div>
+        <label className="label">Tax ID (EIN or SSN, for 1099s)</label>
+        <input
+          name="taxId"
+          className="input"
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="12-3456789"
+          defaultValue={contact?.taxId ?? ""}
+        />
+      </div>
       <div className="sm:col-span-3">
         <label className="label">Notes</label>
         <textarea name="notes" rows={2} className="input" defaultValue={contact?.notes ?? ""} />

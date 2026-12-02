@@ -289,6 +289,8 @@ model Contact {
   city       String?
   state      String?
   zip        String?
+  // Taxpayer ID (EIN or SSN) from the payee's W-9, for 1099 reporting.
+  taxId      String?
   notes      String?
 
   business       Business        @relation(fields: [businessId], references: [id], onDelete: Cascade)

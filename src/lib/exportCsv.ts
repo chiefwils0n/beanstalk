@@ -451,12 +451,13 @@ export async function reportCsv(
       filename = `vendor-payments_${year}.csv`;
       rows = [
         [`1099 Vendor Payments ${year} — ${business.name}`],
-        ["Contact", "Type", "Address", "City", "State", "Zip", "Email", `Paid in ${year}`, "At or over threshold"],
+        ["Contact", "Type", "Tax ID", "Address", "City", "State", "Zip", "Email", `Paid in ${year}`, "At or over threshold"],
         ...data.rows
           .filter((r) => !type || (r.typeName ?? "No type") === type)
           .map((r): (string | number)[] => [
             r.contact.name,
             r.typeName ?? "",
+            r.contact.taxId ?? "",
             r.contact.address ?? "",
             r.contact.city ?? "",
             r.contact.state ?? "",

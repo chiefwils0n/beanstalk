@@ -14,6 +14,7 @@ import { checkBalanced } from "./ledger";
 import { lockedDateError } from "./periodLock";
 import { CASH_FLOW_SECTIONS } from "./cashFlow";
 import { normalizeState } from "./taxByState";
+import { normalizeTaxId } from "./taxId";
 import { ASSET_CATEGORIES, ASSET_CONVENTIONS } from "./fixedAssets";
 import {
   entryLinesForSplit,
@@ -876,6 +877,7 @@ function contactData(formData: FormData) {
     city: str(formData, "city") || null,
     state: str(formData, "state") || null,
     zip: str(formData, "zip") || null,
+    taxId: normalizeTaxId(str(formData, "taxId")),
     notes: str(formData, "notes") || null,
   };
 }

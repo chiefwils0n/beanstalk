@@ -3,6 +3,7 @@ import { requireBusiness } from "../../../lib/business";
 import { vendorPaymentTotals } from "../../../lib/reports";
 import { default1099Threshold } from "../../../lib/vendorPayments";
 import { formatMoney, parseMoney, todayUTC } from "../../../lib/money";
+import { maskTaxId } from "../../../lib/taxId";
 
 export default async function VendorPaymentsPage({
   searchParams,
@@ -100,18 +101,19 @@ export default async function VendorPaymentsPage({
               <th className="th">Contact</th>
               <th className="th">Type</th>
               <th className="th">Mailing address</th>
+              <th className="th">Tax ID</th>
               <th className="th text-right">Paid in {year}</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td className="border-l-4 border-l-amber-500 bg-amber-50 px-3 py-2 font-bold dark:bg-amber-950/40" colSpan={4}>
+              <td className="border-l-4 border-l-amber-500 bg-amber-50 px-3 py-2 font-bold dark:bg-amber-950/40" colSpan={5}>
                 At or over the threshold ({over.length})
               </td>
             </tr>
             {over.length === 0 && (
               <tr>
-                <td className="td text-zinc-500" colSpan={4}>
+                <td className="td text-zinc-500" colSpan={5}>
                   Nobody was paid {formatMoney(threshold)} or more in {year}.
                 </td>
               </tr>
@@ -131,20 +133,29 @@ export default async function VendorPaymentsPage({
                     [r.contact.address, r.contact.city, r.contact.state, r.contact.zip].filter(Boolean).join(", ")
                   )}
                 </td>
+                <td className="td text-sm whitespace-nowrap text-zinc-500">
+                  {r.contact.taxId ? (
+                    maskTaxId(r.contact.taxId)
+                  ) : (
+                    <Link href={`/contacts/${r.contact.id}`} className="text-amber-700 hover:underline dark:text-amber-300">
+                      Missing
+                    </Link>
+                  )}
+                </td>
                 <td className="td text-right money font-medium">{formatMoney(r.paid)}</td>
               </tr>
             ))}
             <tr className="total-row">
-              <td className="td font-semibold" colSpan={3}>
+              <td className="td font-semibold" colSpan={4}>
                 Total at or over the threshold
               </td>
               <td className="td text-right money font-semibold">{formatMoney(over.reduce((s, r) => s + r.paid, 0))}</td>
             </tr>
             <tr aria-hidden>
-              <td colSpan={4} className="h-3" />
+              <td colSpan={5} className="h-3" />
             </tr>
             <tr>
-              <td className="border-l-4 border-l-slate-500 bg-slate-100 px-3 py-2 font-bold dark:bg-slate-800/40" colSpan={4}>
+              <td className="border-l-4 border-l-slate-500 bg-slate-100 px-3 py-2 font-bold dark:bg-slate-800/40" colSpan={5}>
                 Under the threshold ({under.length})
               </td>
             </tr>
@@ -157,6 +168,7 @@ export default async function VendorPaymentsPage({
                 </td>
                 <td className="td text-zinc-500">{r.typeName ?? ""}</td>
                 <td className="td" />
+                <td className="td text-sm whitespace-nowrap text-zinc-500">{maskTaxId(r.contact.taxId)}</td>
                 <td className="td text-right money">{formatMoney(r.paid)}</td>
               </tr>
             ))}
@@ -165,7 +177,8 @@ export default async function VendorPaymentsPage({
       </div>
 
       <p className="text-xs text-zinc-400">
-        Counts money that left a cash or bank account for a transaction line naming the contact —
+        Tax IDs are entered on each contact and shown here with only the last four digits; the CSV
+        export has them in full. Counts money that left a cash or bank account for a transaction line naming the contact —
         including payments on bills, but not unpaid bills and not anything paid by credit card (the
         card processor reports those). The federal 1099-NEC/MISC threshold is $600 for payments
         through 2025 and $2,000 for 2026, indexed for inflation afterwards. Whether a payee actually
