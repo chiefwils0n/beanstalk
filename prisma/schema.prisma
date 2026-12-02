@@ -12,6 +12,12 @@ model Business {
   name            String
   legalName       String?
   taxId           String?
+  // Mailing address and phone, printed in the payer box of information returns (1099s).
+  address         String?
+  city            String?
+  state           String?
+  zip             String?
+  phone           String?
   fiscalYearStart Int      @default(1) // month 1-12
   driveFolderId   String?
   // Books are closed through this date: nothing dated on or before it can be

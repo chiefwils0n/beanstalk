@@ -135,6 +135,11 @@ export async function updateBusiness(id: string, formData: FormData) {
       name: str(formData, "name"),
       legalName: str(formData, "legalName") || null,
       taxId: str(formData, "taxId") || null,
+      address: str(formData, "address") || null,
+      city: str(formData, "city") || null,
+      state: str(formData, "state") || null,
+      zip: str(formData, "zip") || null,
+      phone: str(formData, "phone") || null,
       fiscalYearStart: Number(formData.get("fiscalYearStart") || 1),
     },
   });

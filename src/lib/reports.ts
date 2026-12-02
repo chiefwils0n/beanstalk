@@ -1,4 +1,5 @@
 import "server-only";
+import { buildInterestByPayee, isInterestAccount } from "./form1099Int";
 import { prisma } from "./db";
 import { getBalances } from "./accounting";
 import { signedBalance } from "./types";
@@ -154,4 +155,38 @@ export async function budgetVsActual(businessId: string, months: YearMonth[]) {
     budget.set(b.accountId, (budget.get(b.accountId) ?? 0) + b.amount);
   }
   return { from, to, hasBudget: budget.size > 0, ...budgetReport(accounts, actual, budget) };
+}
+
+/** Interest paid to each contact in a calendar year, from the ledger (see buildInterestByPayee). */
+export async function interestPaidByPayee(businessId: string, year: number) {
+  const from = new Date(Date.UTC(year, 0, 1));
+  const to = new Date(Date.UTC(year, 11, 31));
+  const [accounts, contacts] = await Promise.all([
+    prisma.account.findMany({ where: { businessId, type: "EXPENSE" } }),
+    prisma.contact.findMany({ where: { businessId }, include: { type: true } }),
+  ]);
+  const interestIds = accounts.filter(isInterestAccount).map((a) => a.id);
+  const rawLines = await prisma.journalLine.findMany({
+    where: {
+      accountId: { in: interestIds },
+      entry: { businessId, status: "POSTED", date: { gte: from, lte: to } },
+    },
+    select: {
+      accountId: true,
+      contactId: true,
+      debit: true,
+      credit: true,
+      description: true,
+      entry: { select: { date: true, memo: true } },
+    },
+  });
+  const lines = rawLines.map((l) => ({
+    accountId: l.accountId,
+    contactId: l.contactId,
+    debit: l.debit,
+    credit: l.credit,
+    date: l.entry.date,
+    memo: l.description || l.entry.memo,
+  }));
+  return { year, from, to, ...buildInterestByPayee({ accounts, lines, contacts }) };
 }

@@ -53,6 +53,11 @@ const REPORTS = [
     description: "Cash paid to each vendor for the year, flagged at the 1099 threshold.",
   },
   {
+    href: "/reports/form-1099-int",
+    title: "Form 1099-INT",
+    description: "Interest paid to each payee for the year, with a filled-in Form 1099-INT to download.",
+  },
+  {
     href: "/reports/tax-summary",
     title: "Tax Summary",
     description: "Income and deductible expenses grouped by tax line for your accountant.",

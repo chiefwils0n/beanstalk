@@ -57,6 +57,28 @@ export default async function EditBusinessPage({ params }: { params: Promise<{ i
             </select>
           </div>
           <div className="sm:col-span-2">
+            <label className="label">Mailing address (printed on 1099s you issue)</label>
+            <input name="address" defaultValue={business.address ?? ""} className="input" placeholder="Street address" />
+          </div>
+          <div>
+            <label className="label">City</label>
+            <input name="city" defaultValue={business.city ?? ""} className="input" />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="label">State</label>
+              <input name="state" defaultValue={business.state ?? ""} className="input" maxLength={2} />
+            </div>
+            <div>
+              <label className="label">ZIP</label>
+              <input name="zip" defaultValue={business.zip ?? ""} className="input" />
+            </div>
+          </div>
+          <div>
+            <label className="label">Phone</label>
+            <input name="phone" defaultValue={business.phone ?? ""} className="input" />
+          </div>
+          <div className="sm:col-span-2">
             <button className="btn btn-primary">Save changes</button>
           </div>
         </form>
