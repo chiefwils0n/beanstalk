@@ -58,9 +58,9 @@ export async function Sidebar() {
         <NavLinks items={NAV_MAIN} />
         <hr className="my-2 border-zinc-200 dark:border-zinc-800" />
         <NavLinks items={[["Settings", "/settings", "settings"]]} />
+        <ThemeToggle />
       </div>
       <div className="mt-auto flex flex-col gap-2">
-        <ThemeToggle />
         {authEnabled() && (
           <form action={logoutAction}>
             <button className="rail-item btn btn-sm w-full justify-center">

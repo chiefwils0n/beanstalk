@@ -13,6 +13,8 @@ export type NavIconName =
   | "transactions"
   | "settings"
   | "logout"
+  | "sun"
+  | "moon"
   | "collapse"
   | "expand";
 
@@ -29,6 +31,18 @@ const PATHS: Record<NavIconName, string[]> = {
   transactions: ["M3 7h13", "m13 4 3 3-3 3", "M17 13H4", "m7 10-3 3 3 3"],
   settings: ["M3 5h8", "M15 5h2", "M13 3v4", "M3 10h2", "M9 10h8", "M7 8v4", "M3 15h8", "M15 15h2", "M13 13v4"],
   logout: ["M8 3H4v14h4", "M8 10h9", "m14 7 3 3-3 3"],
+  sun: [
+    "M10 13.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z",
+    "M10 2v2",
+    "M10 16v2",
+    "M2 10h2",
+    "M16 10h2",
+    "m4.3 4.3 1.4 1.4",
+    "m14.3 14.3 1.4 1.4",
+    "m4.3 15.7 1.4-1.4",
+    "m14.3 5.7 1.4-1.4",
+  ],
+  moon: ["M16.5 12.5A7 7 0 0 1 7.5 3.5a7 7 0 1 0 9 9z"],
   collapse: ["M3 3h14v14H3z", "M8 3v14", "m14 8-2 2 2 2"],
   expand: ["M3 3h14v14H3z", "M8 3v14", "m12 8 2 2-2 2"],
 };
