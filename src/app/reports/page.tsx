@@ -3,26 +3,30 @@ import { requireBusiness } from "../../lib/business";
 import { REPORT_SECTIONS, type ReportLink, type ReportSection } from "../../lib/reportCatalog";
 
 // Literal class names so Tailwind keeps them.
-const TONES: Record<ReportSection["tone"], { bar: string; chip: string; hover: string }> = {
+const TONES: Record<ReportSection["tone"], { bar: string; chip: string; hover: string; pill: string }> = {
   emerald: {
     bar: "border-l-emerald-500",
     chip: "hover:border-emerald-400 dark:hover:border-emerald-600",
     hover: "hover:bg-emerald-50 dark:hover:bg-emerald-950/40",
+    pill: "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200",
   },
   indigo: {
     bar: "border-l-indigo-500",
     chip: "hover:border-indigo-400 dark:hover:border-indigo-600",
     hover: "hover:bg-indigo-50 dark:hover:bg-indigo-950/40",
+    pill: "bg-indigo-100 text-indigo-900 dark:bg-indigo-950 dark:text-indigo-200",
   },
   amber: {
     bar: "border-l-amber-500",
     chip: "hover:border-amber-400 dark:hover:border-amber-600",
     hover: "hover:bg-amber-50 dark:hover:bg-amber-950/40",
+    pill: "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200",
   },
   rose: {
     bar: "border-l-rose-500",
     chip: "hover:border-rose-400 dark:hover:border-rose-600",
     hover: "hover:bg-rose-50 dark:hover:bg-rose-950/40",
+    pill: "bg-rose-100 text-rose-900 dark:bg-rose-950 dark:text-rose-200",
   },
 };
 
@@ -60,10 +64,13 @@ export default async function ReportsPage() {
         return (
           <section key={section.id} id={section.id} aria-labelledby={`${section.id}-title`} className={`card scroll-mt-4 border-l-4 px-3 py-3 ${tone.bar}`}>
             <div className="px-2">
-              <h2 id={`${section.id}-title`} className="font-semibold">
+              <h2
+                id={`${section.id}-title`}
+                className={`-ml-1 inline-block rounded-full px-3 py-0.5 text-sm font-semibold ${tone.pill}`}
+              >
                 {section.title}
               </h2>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">{section.tagline}</p>
+              <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{section.tagline}</p>
             </div>
 
             <div className="mt-1.5 flex flex-col gap-2">
