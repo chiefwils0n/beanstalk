@@ -3,26 +3,30 @@ import { requireBusiness } from "../../lib/business";
 import { REPORT_SECTIONS, type ReportLink, type ReportSection } from "../../lib/reportCatalog";
 
 // Literal class names so Tailwind keeps them.
-const TONES: Record<ReportSection["tone"], { bar: string; chip: string; hover: string }> = {
+const TONES: Record<ReportSection["tone"], { bar: string; chip: string; hover: string; pill: string }> = {
   emerald: {
     bar: "border-l-emerald-500",
     chip: "hover:border-emerald-400 dark:hover:border-emerald-600",
     hover: "hover:bg-emerald-50 dark:hover:bg-emerald-950/40",
+    pill: "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200",
   },
   indigo: {
     bar: "border-l-indigo-500",
     chip: "hover:border-indigo-400 dark:hover:border-indigo-600",
     hover: "hover:bg-indigo-50 dark:hover:bg-indigo-950/40",
+    pill: "border-indigo-200 bg-indigo-50 text-indigo-800 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-200",
   },
   amber: {
     bar: "border-l-amber-500",
     chip: "hover:border-amber-400 dark:hover:border-amber-600",
     hover: "hover:bg-amber-50 dark:hover:bg-amber-950/40",
+    pill: "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200",
   },
   rose: {
     bar: "border-l-rose-500",
     chip: "hover:border-rose-400 dark:hover:border-rose-600",
     hover: "hover:bg-rose-50 dark:hover:bg-rose-950/40",
+    pill: "border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-200",
   },
 };
 
@@ -60,10 +64,10 @@ export default async function ReportsPage() {
         return (
           <section key={section.id} id={section.id} aria-labelledby={`${section.id}-title`} className={`card scroll-mt-4 border-l-4 px-3 py-3 ${tone.bar}`}>
             <div className="px-2">
-              <h2 id={`${section.id}-title`} className="font-semibold">
+              <h2 id={`${section.id}-title`} className={`inline-block rounded-full border px-3 py-0.5 text-sm font-semibold ${tone.pill}`}>
                 {section.title}
               </h2>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">{section.tagline}</p>
+              <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{section.tagline}</p>
             </div>
 
             <div className="mt-1.5 flex flex-col gap-2">
