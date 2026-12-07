@@ -66,14 +66,14 @@ export default async function ReportsPage() {
             <div className="px-2">
               <h2
                 id={`${section.id}-title`}
-                className={`-ml-1 inline-block rounded-full px-3 py-0.5 text-sm font-semibold ${tone.pill}`}
+                className={`-ml-1 inline-block rounded-full px-4 py-1 text-base font-semibold ${tone.pill}`}
               >
                 {section.title}
               </h2>
-              <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{section.tagline}</p>
+              <p className="mt-1 pl-5 text-xs text-zinc-500 dark:text-zinc-400">{section.tagline}</p>
             </div>
 
-            <div className="mt-1.5 flex flex-col gap-2">
+            <div className="mt-1.5 flex flex-col gap-2 pl-5">
               {section.groups.map((group, i) => (
                 <div key={group.label ?? i}>
                   {group.label && (
