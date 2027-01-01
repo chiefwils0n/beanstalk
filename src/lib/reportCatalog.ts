@@ -6,6 +6,7 @@ export type ReportGroup = { label?: string; reports: ReportLink[] };
 export type ReportSection = {
   id: string;
   title: string;
+  /** Shown as a tooltip on the section title. */
   tagline: string;
   /** Accent colour, matching the palette used in the report tables. */
   tone: "emerald" | "indigo" | "amber" | "rose";
