@@ -3,12 +3,16 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PrismaClient } from "@prisma/client";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { withDiffs } from "../src/lib/audit";
 import { trackChange, writeCreated, writeEntryAudit } from "../src/lib/auditCore";
 import { auditExport, auditPage } from "../src/lib/auditQuery";
+import { ledgerLines, ledgerPage } from "../src/lib/ledgerQuery";
 import { transactionPage, type TransactionSort } from "../src/lib/transactionPages";
 import { runDueRecurring } from "../src/lib/recurring";
+
+// Next.js resolves this marker itself; plain Node has no such package.
+vi.mock("server-only", () => ({}));
 
 const dir = mkdtempSync(join(tmpdir(), "beanstalk-audit-"));
 const url = `file:${join(dir, "test.db")}`;
@@ -174,5 +178,29 @@ describe("transaction pages", () => {
         expect(keys).toEqual(dir === "asc" ? sorted : sorted.reverse());
       }
     }
+  });
+});
+
+describe("general ledger", () => {
+  it("pages cover exactly what the export does, and no-class means no class", async () => {
+    const [a, b] = await Promise.all(["A", "B"].map((name) => db.account.create({ data: { businessId: biz, name, type: "ASSET" } })));
+    const cls = await db.class.create({ data: { businessId: biz, name: "North" } });
+    for (let n = 0; n < 9; n++) {
+      await db.journalEntry.create({
+        data: {
+          businessId: biz,
+          date: new Date(Date.UTC(2026, 0, 1 + (n % 2))),
+          memo: `m${n}`,
+          status: n === 8 ? "VOID" : "POSTED",
+          lines: { create: [{ accountId: a.id, debit: n, credit: 0, classId: cls.id }, { accountId: b.id, debit: 0, credit: n }] },
+        },
+      });
+    }
+    const all = (await ledgerLines(biz, {}, db)).map((l) => l.id);
+    expect(all).toHaveLength(16);
+    const pages = await Promise.all([1, 2, 3, 4].map((p) => ledgerPage(biz, {}, p, { db, size: 5 })));
+    expect(pages.flatMap((p) => p.lines.map((l) => l.id))).toEqual(all);
+    expect((await ledgerLines(biz, { class: "none" }, db)).map((l) => l.account.name)).toEqual(Array(8).fill("B"));
+    expect(await ledgerLines(biz, { account: a.id, class: "none" }, db)).toEqual([]);
   });
 });

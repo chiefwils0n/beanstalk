@@ -21,13 +21,12 @@ export default async function DocumentsPage() {
     }),
     prisma.journalEntry.findMany({
       where: { businessId: business.id, status: "POSTED" },
+      select: { id: true, date: true, memo: true },
       orderBy: { date: "desc" },
-      take: 100,
     }),
     prisma.invoice.findMany({
       where: { businessId: business.id },
       orderBy: { createdAt: "desc" },
-      take: 100,
       include: { customer: true },
     }),
   ]);
@@ -105,7 +104,7 @@ export default async function DocumentsPage() {
             <DocumentUpload
               entries={entries.map((e) => ({
                 id: e.id,
-                label: `${formatDate(e.date)} — ${e.memo.slice(0, 40)}`,
+                label: `${formatDate(e.date)} — ${e.memo.slice(0, 60)}`,
               }))}
               invoices={invoices.map((inv) => ({
                 id: inv.id,

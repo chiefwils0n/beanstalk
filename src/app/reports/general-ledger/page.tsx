@@ -1,16 +1,17 @@
 import Link from "next/link";
 import { prisma } from "../../../lib/db";
 import { requireBusiness } from "../../../lib/business";
-import { flattenAccounts, accountWithDescendants } from "../../../lib/accounting";
+import { flattenAccounts } from "../../../lib/accounting";
 import { formatMoney, formatDate, parseDate, toDateInput, todayUTC } from "../../../lib/money";
 import { resolvePeriod } from "../../../lib/periods";
-import { contactWithDescendants } from "../../../lib/contacts";
+import { ledgerPage } from "../../../lib/ledgerQuery";
+import { PageCount, Pager } from "../../../components/Pager";
 import { ReportPeriodFields } from "../../../components/ReportPeriodFields";
 
 export default async function GeneralLedgerPage({
   searchParams,
 }: {
-  searchParams: Promise<{ from?: string; to?: string; account?: string; class?: string; contact?: string; period?: string; n?: string; subaccounts?: string }>;
+  searchParams: Promise<{ from?: string; to?: string; account?: string; class?: string; contact?: string; period?: string; n?: string; subaccounts?: string; page?: string }>;
 }) {
   const business = await requireBusiness();
   const sp = await searchParams;
@@ -22,7 +23,7 @@ export default async function GeneralLedgerPage({
   const from = resolved.from ? parseDate(resolved.from) : undefined;
   const to = resolved.to ? parseDate(resolved.to) : today;
 
-  const [accounts, classes, contacts, lines] = await Promise.all([
+  const [accounts, classes, contacts, { lines, window }] = await Promise.all([
     prisma.account.findMany({ where: { businessId: business.id } }),
     prisma.class.findMany({ where: { businessId: business.id }, orderBy: { name: "asc" } }),
     prisma.contact.findMany({
@@ -30,29 +31,16 @@ export default async function GeneralLedgerPage({
       include: { type: true },
       orderBy: { name: "asc" },
     }),
-    prisma.journalLine.findMany({
-      where: {
-        // With "include sub-accounts", match the account and all its descendants.
-        accountId: sp.account
-          ? sp.subaccounts
-            ? { in: await accountWithDescendants(business.id, sp.account) }
-            : sp.account
-          : undefined,
-        // `class=none` filters to lines with no class; otherwise filter by id.
-        classId: sp.class === "none" ? null : sp.class || undefined,
-        // Filtering by a parent contact (e.g. a household) includes its nested contacts.
-        contactId: sp.contact
-          ? { in: await contactWithDescendants(business.id, sp.contact) }
-          : undefined,
-        entry: { businessId: business.id, status: "POSTED", date: { gte: from, lte: to } },
-      },
-      include: { entry: true, account: true, class: true, contact: true },
-      orderBy: [{ entry: { date: "asc" } }, { entry: { createdAt: "asc" } }],
-      take: 1000,
-    }),
+    ledgerPage(business.id, { ...sp, from, to }, Number(sp.page ?? 1)),
   ]);
   const hasClasses = classes.length > 0;
   const hasContacts = contacts.length > 0;
+  const pageHref = (page: number) => {
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries({ ...sp, page: String(page) })) if (v) params.set(k, v);
+    return `/reports/general-ledger?${params.toString()}`;
+  };
+  const pager = <Pager window={window} href={pageHref} back="← Earlier" forward="Later →" />;
 
   return (
     <div data-report-width="full" className="flex flex-col gap-6">
@@ -129,6 +117,11 @@ export default async function GeneralLedgerPage({
         <button className="btn">Run report</button>
       </form>
 
+      <div className="-mb-2 flex min-h-8 flex-wrap items-center justify-between gap-3">
+        <PageCount window={window} noun="line" />
+        {pager}
+      </div>
+
       <div className="card overflow-x-auto p-0">
         <table className="w-full">
           <thead>
@@ -204,6 +197,7 @@ export default async function GeneralLedgerPage({
           </tbody>
         </table>
       </div>
+      <div className="-mt-2 flex justify-end empty:hidden">{pager}</div>
     </div>
   );
 }

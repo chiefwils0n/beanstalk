@@ -1,4 +1,3 @@
-import { prisma } from "./db";
 import {
   profitAndLoss,
   profitAndLossByClass,
@@ -15,7 +14,6 @@ import {
   type ClassMatrixNode,
 } from "./accounting";
 import { parseDate, toDateInput, todayUTC } from "./money";
-import { contactWithDescendants } from "./contacts";
 import {
   budgetVsActual,
   cashFlowStatement,
@@ -28,6 +26,7 @@ import { monthsBetween, parseYearMonth, type BudgetRow } from "./budget";
 import { default1099Threshold } from "./vendorPayments";
 import type { CashFlowRow } from "./cashFlow";
 import { auditExport } from "./auditQuery";
+import { ledgerLines } from "./ledgerQuery";
 import { maskTaxId } from "./taxId";
 import { openTaxId } from "./taxIdCrypto";
 import { FORM_8825_REVISION } from "./form8825";
@@ -185,19 +184,13 @@ export async function reportCsv(
       break;
     }
     case "general-ledger": {
-      const accountId = params.get("account") || undefined;
-      const contactParam = params.get("contact") || undefined;
-      const lines = await prisma.journalLine.findMany({
-        where: {
-          accountId,
-          classId,
-          contactId: contactParam
-            ? { in: await contactWithDescendants(business.id, contactParam) }
-            : undefined,
-          entry: { businessId: business.id, status: "POSTED", date: { gte: from, lte: to } },
-        },
-        include: { entry: true, account: true, class: true, contact: true },
-        orderBy: [{ entry: { date: "asc" } }],
+      const lines = await ledgerLines(business.id, {
+        from,
+        to,
+        account: params.get("account") ?? undefined,
+        subaccounts: params.get("subaccounts") ?? undefined,
+        class: classId,
+        contact: params.get("contact") ?? undefined,
       });
       filename = `general-ledger_${fromLabel}_${toDateInput(to)}.csv`;
       rows = [
