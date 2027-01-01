@@ -11,6 +11,8 @@ import { resolvePeriod } from "../../lib/periods";
 import { ReportPeriodFields } from "../../components/ReportPeriodFields";
 import { tint } from "../../lib/tint";
 import { EditOnly } from "../../components/Gate";
+import { PageCount, Pager } from "../../components/Pager";
+import { TRANSACTION_SORTS, transactionPage, type TransactionSort } from "../../lib/transactionPages";
 
 export default async function TransactionsPage({
   searchParams,
@@ -29,6 +31,7 @@ export default async function TransactionsPage({
     sort?: string;
     dir?: string;
     subaccounts?: string;
+    page?: string;
   }>;
 }) {
   const business = await requireBusiness();
@@ -43,22 +46,19 @@ export default async function TransactionsPage({
   const fromDate = resolved.from ? parseDate(resolved.from) : undefined;
   const toDate = resolved.to ? parseDate(resolved.to) : undefined;
 
-  const SORT_COLS = ["date", "memo", "accounts", "amount", "status"] as const;
-  type SortCol = (typeof SORT_COLS)[number];
-  const sort: SortCol = (SORT_COLS as readonly string[]).includes(sp.sort ?? "")
-    ? (sp.sort as SortCol)
+  const sort: TransactionSort = (TRANSACTION_SORTS as readonly string[]).includes(sp.sort ?? "")
+    ? (sp.sort as TransactionSort)
     : "date";
   const dir: "asc" | "desc" = sp.dir === "asc" ? "asc" : "desc";
-  // Build a header link that preserves the current filter and toggles direction.
-  const sortHref = (col: SortCol) => {
+  // Links that keep the current filter. Sorting starts again from page 1.
+  const href = (changes: Record<string, string>) => {
     const params = new URLSearchParams();
-    for (const [k, v] of Object.entries(sp)) {
-      if (v && k !== "sort" && k !== "dir") params.set(k, String(v));
+    for (const [k, v] of Object.entries({ ...sp, page: undefined, ...changes })) {
+      if (v) params.set(k, String(v));
     }
-    params.set("sort", col);
-    params.set("dir", sort === col && dir === "asc" ? "desc" : "asc");
     return `/transactions?${params.toString()}`;
   };
+  const sortHref = (col: TransactionSort) => href({ sort: col, dir: sort === col && dir === "asc" ? "desc" : "asc" });
 
   // Filter persists across visits: arriving with no params restores the last
   // saved filter (cleared via the Clear button, which deletes the cookie).
@@ -97,24 +97,17 @@ export default async function TransactionsPage({
       : null,
   ].filter((c): c is NonNullable<typeof c> => c !== null);
 
-  const [entries, tags, accounts, classes, contacts] = await Promise.all([
-    prisma.journalEntry.findMany({
-      where: {
+  const [{ rows, window }, tags, accounts, classes, contacts] = await Promise.all([
+    transactionPage(
+      {
         businessId: business.id,
         date: { gte: fromDate, lte: toDate },
         tags: tag ? { some: { tagId: tag } } : undefined,
         memo: q ? { contains: q } : undefined,
         AND: lineConditions,
       },
-      orderBy:
-        sort === "memo"
-          ? [{ memo: dir }, { date: "desc" }]
-          : sort === "date"
-            ? [{ date: dir }, { createdAt: dir }]
-            : [{ date: "desc" }, { createdAt: "desc" }],
-      take: 200,
-      include: { lines: { include: { account: true } }, tags: { include: { tag: true } } },
-    }),
+      { sort, dir, page: Number(sp.page ?? 1), accountIds: accountIdSet }
+    ),
     prisma.tag.findMany({ where: { businessId: business.id }, orderBy: { name: "asc" } }),
     prisma.account.findMany({ where: { businessId: business.id } }),
     prisma.class.findMany({ where: { businessId: business.id }, orderBy: { name: "asc" } }),
@@ -125,28 +118,13 @@ export default async function TransactionsPage({
     }),
   ]);
 
-  // Precompute the derived display values, then sort by the chosen column.
-  // Reconcile status is per account: when filtered to an account, judge only
-  // that account's line(s); otherwise across all legs.
-  const rows = entries.map((entry) => {
-    const amount = entry.lines.reduce((s, l) => s + l.debit, 0);
-    const accountsLabel = [...new Set(entry.lines.map((l) => l.account.name))].join(", ");
-    let status: "void" | "R" | "C" | "" = "";
-    if (entry.status === "VOID") status = "void";
-    else {
-      const relevant = accountIdSet ? entry.lines.filter((l) => accountIdSet.has(l.accountId)) : entry.lines;
-      if (relevant.some((l) => l.cleared === "RECONCILED")) status = "R";
-      else if (relevant.some((l) => l.cleared === "CLEARED")) status = "C";
-    }
-    return { entry, amount, accountsLabel, status };
-  });
-  const flip = dir === "asc" ? 1 : -1;
-  if (sort === "amount") rows.sort((a, b) => flip * (a.amount - b.amount));
-  else if (sort === "accounts") rows.sort((a, b) => flip * a.accountsLabel.localeCompare(b.accountsLabel));
-  else if (sort === "status") {
-    const rank = { void: 0, "": 1, C: 2, R: 3 };
-    rows.sort((a, b) => flip * (rank[a.status] - rank[b.status]));
-  }
+  const pager = (
+    <Pager
+      window={window}
+      href={(page) => href({ page: String(page) })}
+      {...(sort === "date" && dir === "desc" ? {} : { back: "← Previous", forward: "Next →" })}
+    />
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -252,6 +230,11 @@ export default async function TransactionsPage({
         </button>
       </form>
 
+      <div className="-mb-2 flex min-h-8 flex-wrap items-center justify-between gap-3">
+        <PageCount window={window} noun="transaction" />
+        {pager}
+      </div>
+
       <div className="card overflow-x-auto p-0">
         <table className="w-full">
           <thead>
@@ -334,6 +317,7 @@ export default async function TransactionsPage({
           </tbody>
         </table>
       </div>
+      <div className="-mt-2 flex justify-end empty:hidden">{pager}</div>
     </div>
   );
 }

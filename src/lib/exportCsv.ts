@@ -27,6 +27,7 @@ import { AGEING_BUCKETS, AGEING_LABELS, buildAgeing } from "./ageing";
 import { monthsBetween, parseYearMonth, type BudgetRow } from "./budget";
 import { default1099Threshold } from "./vendorPayments";
 import type { CashFlowRow } from "./cashFlow";
+import { auditExport } from "./auditQuery";
 import { maskTaxId } from "./taxId";
 import { openTaxId } from "./taxIdCrypto";
 import { FORM_8825_REVISION } from "./form8825";
@@ -83,8 +84,15 @@ export async function reportCsv(
 
   let rows: (string | number)[][] = [];
   let filename = "report.csv";
+  let prefix = "";
 
   switch (report) {
+    case "audit-log": {
+      filename = `audit-log_${toDateInput(today)}.csv`;
+      rows = await auditExport(business.id);
+      prefix = "\uFEFF"; // tells Excel the file is UTF-8, for the arrows between old and new values
+      break;
+    }
     case "profit-loss": {
       const data = await profitAndLoss(business.id, from, to, classId);
       filename = `profit-loss_${fromLabel}_${toDateInput(to)}.csv`;
@@ -514,5 +522,5 @@ export async function reportCsv(
       return { error: "Unknown report" };
   }
 
-  return { filename, csv: toCsv(rows) };
+  return { filename, csv: prefix + toCsv(rows) };
 }

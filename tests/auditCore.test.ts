@@ -6,6 +6,8 @@ import { PrismaClient } from "@prisma/client";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { withDiffs } from "../src/lib/audit";
 import { trackChange, writeCreated, writeEntryAudit } from "../src/lib/auditCore";
+import { auditExport, auditPage } from "../src/lib/auditQuery";
+import { transactionPage, type TransactionSort } from "../src/lib/transactionPages";
 import { runDueRecurring } from "../src/lib/recurring";
 
 const dir = mkdtempSync(join(tmpdir(), "beanstalk-audit-"));
@@ -104,5 +106,73 @@ describe("journal entries", () => {
     const events = await log();
     expect(events.length).toBe(posted);
     expect(events.every((e) => e.userName === "Ann" && e.memo === "Daily" && e.entryId)).toBe(true);
+  });
+});
+
+describe("the log page and export", () => {
+  const add = (n: number, memo: string, extra = {}) =>
+    db.auditEvent.create({
+      data: { businessId: biz, action: "CREATED", memo, subject: "Tag", createdAt: new Date(2026, 0, n), ...extra },
+    });
+  const snapshot = (reference: string) => JSON.stringify({ date: "2026-01-01", reference, status: "POSTED", lines: [] });
+
+  it("reaches every event exactly once, newest first", async () => {
+    for (let n = 1; n <= 7; n++) await add(n, String(n));
+    const other = await db.business.create({ data: { name: "Beta" } });
+    await add(9, "theirs", { businessId: other.id });
+    const pages = await Promise.all([1, 2, 3].map((page) => auditPage(biz, page, { db, size: 3 })));
+    expect(pages.flatMap((p) => p.rows.map((r) => r.memo))).toEqual(["7", "6", "5", "4", "3", "2", "1"]);
+    expect(pages[0].window).toMatchObject({ page: 1, pages: 3, total: 7 });
+    expect((await auditPage(biz, 99, { db, size: 3 })).window.page).toBe(3);
+    expect((await auditPage(biz, NaN, { db, size: 3 })).window.page).toBe(1);
+  });
+  it("shows what changed even when the earlier version is on another page", async () => {
+    await add(1, "Rent", { subject: null, entryId: "e1", detail: snapshot("A") });
+    for (let n = 2; n <= 5; n++) await add(n, String(n));
+    await add(6, "Rent", { subject: null, entryId: "e1", action: "UPDATED", detail: snapshot("B") });
+    const { rows } = await auditPage(biz, 1, { db, size: 3 });
+    expect(rows[0].changes).toEqual([{ kind: "field", label: "Reference", from: "A", to: "B" }]);
+  });
+  it("exports everything, with typed text kept as text", async () => {
+    await add(1, "=1+1", { userName: "Ann", detail: JSON.stringify({ changes: [{ label: "Name", from: "x", to: "y" }] }) });
+    await add(2, "Rent", { subject: null, amount: 12345 });
+    const rows = await auditExport(biz, db);
+    expect(rows.slice(1)).toEqual([
+      ["2026-01-02 00:00:00", "", "created", "Transaction", "Rent", 12345, ""],
+      ["2026-01-01 00:00:00", "Ann", "created", "Tag", "'=1+1", "", "Name: x → y"],
+    ]);
+  });
+});
+
+describe("transaction pages", () => {
+  it("reach every entry once, in order across pages, for every sort", async () => {
+    const accounts = await Promise.all(
+      ["Bank", "Cash", "Visa"].map((name) => db.account.create({ data: { businessId: biz, name, type: "ASSET" } }))
+    );
+    for (let n = 0; n < 11; n++) {
+      const lines = [
+        { accountId: accounts[n % 3].id, debit: (n * 7) % 5, credit: 0, cleared: ["NONE", "CLEARED", "RECONCILED"][n % 3] },
+        { accountId: accounts[(n + 1) % 3].id, debit: 0, credit: (n * 7) % 5 },
+      ];
+      // Several share a date and a memo, where a loose sort would repeat or skip rows.
+      await db.journalEntry.create({
+        data: { businessId: biz, date: new Date(Date.UTC(2026, 0, 1 + (n % 2))), memo: `m${n % 3}`, status: n === 4 ? "VOID" : "POSTED", lines: { create: lines } },
+      });
+    }
+    const rank = { void: 0, "": 1, C: 2, R: 3 };
+    for (const sort of ["date", "memo", "accounts", "amount", "status"] as TransactionSort[]) {
+      for (const dir of ["asc", "desc"] as const) {
+        const get = (page: number, size: number) => transactionPage({ businessId: biz }, { sort, dir, page, size, db });
+        const pages = await Promise.all([1, 2, 3].map((p) => get(p, 4)));
+        const rows = pages.flatMap((p) => p.rows);
+        expect(rows.map((r) => r.entry.id)).toEqual((await get(1, 50)).rows.map((r) => r.entry.id));
+        expect(new Set(rows.map((r) => r.entry.id)).size).toBe(11);
+        const key = (r: (typeof rows)[number]) =>
+          ({ date: +r.entry.date, memo: r.entry.memo, accounts: r.accountsLabel, amount: r.amount, status: rank[r.status] })[sort];
+        const keys = rows.map(key);
+        const sorted = [...keys].sort((x, y) => (x < y ? -1 : x > y ? 1 : 0));
+        expect(keys).toEqual(dir === "asc" ? sorted : sorted.reverse());
+      }
+    }
   });
 });
