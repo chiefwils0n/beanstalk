@@ -6,6 +6,7 @@ import { buildForm8825 } from "./form8825";
 import { buildTaxReadiness } from "./taxReadiness";
 import { buildPartnerCapital } from "./partnerCapital";
 import { depreciationSchedule } from "./fixedAssets";
+import { todayUTC } from "./money";
 import { derivePayments } from "./loans";
 
 export type AccountNode = {
@@ -477,7 +478,7 @@ export async function form8825(businessId: string, year: number) {
 export async function taxReadiness(businessId: string, year: number, lockDate: Date | null) {
   const from = new Date(Date.UTC(year, 0, 1));
   const to = new Date(Date.UTC(year, 11, 31));
-  const [accounts, lines, classes, recs] = await Promise.all([
+  const [accounts, lines, classes, recs, depreciation] = await Promise.all([
     prisma.account.findMany({ where: { businessId } }),
     prisma.journalLine.findMany({
       where: { entry: { businessId, status: "POSTED", date: { gte: from, lte: to } } },
@@ -489,11 +490,21 @@ export async function taxReadiness(businessId: string, year: number, lockDate: D
       where: { businessId },
       _max: { statementDate: true },
     }),
+    fixedAssetSchedule(businessId, year),
   ]);
   const reconciliations = recs
     .filter((r) => r._max.statementDate)
     .map((r) => ({ accountId: r.accountId, lastStatementDate: r._max.statementDate! }));
-  return buildTaxReadiness({ year, accounts, lines, classes, reconciliations, lockDate });
+  return buildTaxReadiness({
+    year,
+    accounts,
+    lines,
+    classes,
+    reconciliations,
+    lockDate,
+    depreciation,
+    yearEnded: todayUTC() > to,
+  });
 }
 
 /**

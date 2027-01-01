@@ -111,6 +111,8 @@ describe("buildTaxReadiness", () => {
         classes,
         reconciliations: [{ accountId: "bank", lastStatementDate: d("2025-11-30") }],
         lockDate: null,
+        depreciation: { assetCount: 1, groups: [{ name: "Lake House", current: 249757, ledger: 249780, difference: 23 }] },
+        yearEnded: true,
         ...over,
       }).map((c) => [c.id, c])
     );
@@ -136,6 +138,23 @@ describe("buildTaxReadiness", () => {
       lockDate: d("2025-12-31"),
     });
     expect(Object.values(c).every((check) => check.status === "ok")).toBe(true);
+  });
+
+  it("flags depreciation that is off the schedule by more than rounding", () => {
+    const groups = [
+      { name: "Lake House", current: 249757, ledger: 247434, difference: -2323 },
+      { name: "Cabin", current: 266509, ledger: 266652, difference: 143 },
+      { name: "Over", current: 1000, ledger: 1500, difference: 500 },
+    ];
+    const dep = run({ depreciation: { assetCount: 3, groups } })["depreciation"];
+    expect(dep.status).toBe("review");
+    expect(dep.rows.map((r) => [r.label, r.amount])).toEqual([["Lake House", -2323], ["Over", 500]]);
+
+    const running = run({ depreciation: { assetCount: 3, groups }, yearEnded: false })["depreciation"];
+    expect(running.status).toBe("info");
+    expect(running.rows).toEqual([]);
+
+    expect(run({ depreciation: { assetCount: 0, groups: [] } })["depreciation"].status).toBe("info");
   });
 });
 

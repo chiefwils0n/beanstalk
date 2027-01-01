@@ -1,3 +1,4 @@
+import { formatMoney } from "./money";
 import { signedBalance } from "./types";
 import { normalizeState } from "./taxByState";
 
@@ -26,6 +27,9 @@ export type ReadinessCheck = {
 /** Catch-all accounts that shouldn't carry activity into a tax return unexamined. */
 const CATCH_ALL = /uncategori[sz]ed|ask my accountant|unapplied|reconciliation discrepanc|suspense/i;
 
+/** Monthly entries are rounded, so a property can be a few dollars off its schedule for the year. */
+const DEPRECIATION_TOLERANCE = 500; // cents
+
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const label = (a: AccountLike) => `${a.code ? a.code + " " : ""}${a.name}`;
 
@@ -41,8 +45,15 @@ export function buildTaxReadiness(input: {
   /** Latest finished reconciliation per reconciled account. */
   reconciliations: { accountId: string; lastStatementDate: Date }[];
   lockDate: Date | null;
+  /** The fixed asset schedule against the ledger, per class (amounts in cents). */
+  depreciation: {
+    assetCount: number;
+    groups: { name: string; current: number; ledger: number; difference: number }[];
+  };
+  /** False while the year is still running, when its depreciation isn't all booked yet. */
+  yearEnded: boolean;
 }): ReadinessCheck[] {
-  const { year, accounts, lines, classes, reconciliations, lockDate } = input;
+  const { year, accounts, lines, classes, reconciliations, lockDate, depreciation, yearEnded } = input;
   const acctById = new Map(accounts.map((a) => [a.id, a]));
   const yearEnd = new Date(Date.UTC(year, 11, 31));
   const isPnl = (a: AccountLike) => a.type === "INCOME" || a.type === "EXPENSE";
@@ -179,7 +190,33 @@ export function buildTaxReadiness(input: {
     rows: byAccount(noContact, (a) => ({ kind: "ledger", accountId: a.id })),
   });
 
-  // 7. Whether the year is closed.
+  // 7. Depreciation booked per class against the fixed asset schedule.
+  const offSchedule = depreciation.groups.filter((g) => Math.abs(g.difference) >= DEPRECIATION_TOLERANCE);
+  const canCompare = depreciation.assetCount > 0 && yearEnded;
+  const tolerance = formatMoney(DEPRECIATION_TOLERANCE);
+  checks.push({
+    id: "depreciation",
+    title: "Depreciation booked vs. the asset schedule",
+    status: canCompare ? (offSchedule.length ? "review" : "ok") : "info",
+    summary:
+      depreciation.assetCount === 0
+        ? "No fixed assets are set up for this year, so there is no schedule to compare with."
+        : !yearEnded
+          ? `${year} isn't over, so its depreciation isn't all booked yet. This is compared after December 31.`
+          : offSchedule.length
+            ? `${offSchedule.length === 1 ? "1 class is" : `${offSchedule.length} classes are`} off by ${tolerance} or more. A negative amount means too little was booked; look for missing monthly entries.`
+            : `Every class is within ${tolerance} of its schedule; small differences are rounding.`,
+    rows: canCompare
+      ? offSchedule.map((g) => ({
+          label: g.name,
+          detail: `booked ${formatMoney(g.ledger)}, schedule ${formatMoney(g.current)}`,
+          amount: g.difference,
+          link: { kind: "page", href: `/reports/fixed-assets?year=${year}` },
+        }))
+      : [],
+  });
+
+  // 8. Whether the year is closed.
   const closed = !!lockDate && lockDate >= yearEnd;
   checks.push({
     id: "closing-date",
