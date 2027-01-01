@@ -47,7 +47,7 @@ function DrillAmount({
       ) : (
         <Link
           href={ledgerHref(accountId, { ...drill, classId })}
-          className="hover:text-emerald-600 hover:underline dark:hover:text-emerald-400"
+          className="hover:text-emerald-700 hover:underline dark:hover:text-emerald-400"
         >
           {formatMoney(value)}
         </Link>
@@ -97,11 +97,11 @@ function MatrixRows({
               <>
                 <MatrixRows nodes={node.children} columns={columns} drill={drill} depth={depth + 1} />
                 <tr className="total-row">
-                  <td className="td whitespace-nowrap text-sm font-medium text-zinc-500">
+                  <td className="td whitespace-nowrap text-sm font-medium text-zinc-600 dark:text-zinc-400">
                     <span style={{ paddingLeft: `${depth * 1.25}rem` }}>
                       <Link
                         href={ledgerHref(node.account.id, drill, true)}
-                        className="hover:text-emerald-600 hover:underline dark:hover:text-emerald-400"
+                        className="hover:text-emerald-700 hover:underline dark:hover:text-emerald-400"
                         title="Includes sub-accounts"
                       >
                         Total {node.account.name}
@@ -143,7 +143,7 @@ function TotalRow({
         <td
           key={col.key}
           className={`td text-right money whitespace-nowrap font-bold ${
-            net ? (totals[col.key] < 0 ? "text-red-600 dark:text-red-400" : "text-emerald-600 dark:text-emerald-400") : ""
+            net ? (totals[col.key] < 0 ? "text-red-700 dark:text-red-400" : "text-emerald-800 dark:text-emerald-400") : ""
           }`}
         >
           {totals[col.key] === 0 ? "" : formatMoney(totals[col.key])}
@@ -151,7 +151,7 @@ function TotalRow({
       ))}
       <td
         className={`td text-right money whitespace-nowrap font-bold ${
-          net ? (grand < 0 ? "text-red-600 dark:text-red-400" : "text-emerald-600 dark:text-emerald-400") : ""
+          net ? (grand < 0 ? "text-red-700 dark:text-red-400" : "text-emerald-800 dark:text-emerald-400") : ""
         }`}
       >
         {formatMoney(grand)}
@@ -189,11 +189,11 @@ export default async function ProfitLossByClassPage({
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
-          <Link href="/reports" className="text-sm text-emerald-600 hover:underline">
+          <Link href="/reports" className="text-sm text-emerald-700 dark:text-emerald-600 hover:underline">
             ← Reports
           </Link>
           <h1 className="page-title mt-1">Profit &amp; Loss by Class</h1>
-          <p className="text-sm text-zinc-500">{business.name}</p>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">{business.name}</p>
         </div>
         <a
           className="btn btn-sm"
@@ -216,7 +216,7 @@ export default async function ProfitLossByClassPage({
       </form>
 
       {columns.length === 0 ? (
-        <div className="card text-sm text-zinc-500">No income or expense activity in this period.</div>
+        <div className="card text-sm text-zinc-500 dark:text-zinc-400">No income or expense activity in this period.</div>
       ) : (
         <div className="card overflow-x-auto p-0">
           <table className="w-full">

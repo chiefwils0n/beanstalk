@@ -15,7 +15,7 @@ export default async function LoginPage({
     <div className="flex min-h-screen items-center justify-center p-6">
       <form action={loginAction} className="card flex w-full max-w-sm flex-col gap-4">
         <div className="flex items-center gap-2 text-lg font-bold">
-          <span className="text-emerald-600">🌱</span> Beanstalk
+          <span className="text-emerald-700 dark:text-emerald-600">🌱</span> Beanstalk
         </div>
         <div>
           <label className="label">Password</label>

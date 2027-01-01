@@ -42,13 +42,13 @@ export default async function Form1099IntPayeePage({
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <Link href={`/reports/form-1099-int?year=${year}`} className="text-sm text-emerald-600 hover:underline">
+        <Link href={`/reports/form-1099-int?year=${year}`} className="text-sm text-emerald-700 dark:text-emerald-600 hover:underline">
           ← Form 1099-INT
         </Link>
         <h1 className="page-title mt-1">
           Form 1099-INT — {contact.name} — {year}
         </h1>
-        <p className="text-sm text-zinc-500">
+        <p className="text-sm text-zinc-500 dark:text-zinc-400">
           {business.name} · fills Form 1099-INT ({FORM_1099_INT_REVISION})
         </p>
       </div>
@@ -81,7 +81,7 @@ export default async function Form1099IntPayeePage({
         <div>
           <div className="label">Box 1 — Interest income</div>
           <div className="money text-lg font-bold">{formatMoney(interest)}</div>
-          <div className="text-zinc-500">
+          <div className="text-zinc-500 dark:text-zinc-400">
             {payee?.payments.length ?? 0} payment{payee?.payments.length === 1 ? "" : "s"} in {year}
           </div>
         </div>
@@ -95,7 +95,7 @@ export default async function Form1099IntPayeePage({
           <a className="btn" href={`${download}&truncate=1`}>
             Download with recipient&apos;s tax ID truncated
           </a>
-          <span className="text-zinc-500">Copy B and instructions for the recipient, then Copy 2 and Copy 1.</span>
+          <span className="text-zinc-500 dark:text-zinc-400">Copy B and instructions for the recipient, then Copy 2 and Copy 1.</span>
         </div>
       )}
 
@@ -114,8 +114,8 @@ export default async function Form1099IntPayeePage({
               {payee.payments.map((payment, i) => (
                 <tr key={i}>
                   <td className="td whitespace-nowrap">{formatDate(payment.date)}</td>
-                  <td className="td text-zinc-500">{payment.memo}</td>
-                  <td className="td text-zinc-500">{payment.accountName}</td>
+                  <td className="td text-zinc-500 dark:text-zinc-400">{payment.memo}</td>
+                  <td className="td text-zinc-500 dark:text-zinc-400">{payment.accountName}</td>
                   <td className="td text-right money">{formatMoney(payment.amount)}</td>
                 </tr>
               ))}
@@ -130,7 +130,7 @@ export default async function Form1099IntPayeePage({
         </div>
       )}
 
-      <p className="text-xs text-zinc-400">
+      <p className="text-xs text-zinc-500 dark:text-zinc-400">
         The download leaves out Copy A: the Copy A in the IRS&apos;s downloadable form is not
         scannable and must not be mailed to the IRS. File the IRS&apos;s copy electronically or on an
         official printed form, using the figures above. The PDF contains tax IDs — handle it like a

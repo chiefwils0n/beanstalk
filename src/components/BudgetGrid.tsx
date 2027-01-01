@@ -142,7 +142,7 @@ export function BudgetGrid({
         </button>
         {invalid && <span className="text-sm text-red-600 dark:text-red-400">Fix the amounts outlined in red.</span>}
         {note && (
-          <span className={`text-sm ${note.ok ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}>
+          <span className={`text-sm ${note.ok ? "text-emerald-700 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}>
             {note.text}
           </span>
         )}

@@ -21,11 +21,11 @@ export default async function Form1099IntPage({
   return (
     <div data-report-width="wide" className="flex flex-col gap-6">
       <div>
-        <Link href="/reports" className="text-sm text-emerald-600 hover:underline">
+        <Link href="/reports" className="text-sm text-emerald-700 dark:text-emerald-600 hover:underline">
           ← Reports
         </Link>
         <h1 className="page-title mt-1">Form 1099-INT — {year}</h1>
-        <p className="text-sm text-zinc-500">{business.name} · interest paid to each contact, from the ledger</p>
+        <p className="text-sm text-zinc-500 dark:text-zinc-400">{business.name} · interest paid to each contact, from the ledger</p>
       </div>
 
       <form className="card flex flex-wrap items-end gap-3" method="GET">
@@ -46,7 +46,7 @@ export default async function Form1099IntPage({
         <div className="card text-sm">
           Your business tax ID or mailing address is missing; both are printed in the payer box.
           Add them in{" "}
-          <Link href={`/settings/businesses/${business.id}`} className="text-emerald-600 hover:underline">
+          <Link href={`/settings/businesses/${business.id}`} className="text-emerald-700 dark:text-emerald-600 hover:underline">
             Settings → Businesses
           </Link>
           .
@@ -68,7 +68,7 @@ export default async function Form1099IntPage({
           <tbody>
             {report.rows.length === 0 && (
               <tr>
-                <td className="td text-zinc-500" colSpan={6}>
+                <td className="td text-zinc-500 dark:text-zinc-400" colSpan={6}>
                   No interest was paid to a named contact in {year}.
                 </td>
               </tr>
@@ -83,10 +83,10 @@ export default async function Form1099IntPage({
                       {contact.name}
                     </Link>
                   </td>
-                  <td className="td text-sm whitespace-nowrap text-zinc-500">
+                  <td className="td text-sm whitespace-nowrap text-zinc-500 dark:text-zinc-400">
                     {tin.locked ? "Locked" : tin.value ? maskTaxId(tin.value) : <span className="text-amber-700 dark:text-amber-300">Missing</span>}
                   </td>
-                  <td className="td text-sm text-zinc-500">
+                  <td className="td text-sm text-zinc-500 dark:text-zinc-400">
                     {hasAddress ? (
                       [contact.address, contact.city, contact.state, contact.zip].join(", ")
                     ) : (
@@ -124,7 +124,7 @@ export default async function Form1099IntPage({
         </table>
       </div>
 
-      <p className="text-xs text-zinc-400">
+      <p className="text-xs text-zinc-500 dark:text-zinc-400">
         Counts everything posted in {year}{" "}
         to expense accounts with &ldquo;interest&rdquo; in their name or tax line
         {report.interestAccounts.length > 0 &&

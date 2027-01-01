@@ -4,6 +4,7 @@ import { requireBusiness } from "../../lib/business";
 import { ensureDefaultContactTypes, flattenContacts } from "../../lib/contacts";
 import { deleteContact } from "../../lib/actions";
 import { ConfirmButton } from "../../components/ConfirmButton";
+import { tint } from "../../lib/tint";
 
 export default async function ContactsPage({
   searchParams,
@@ -34,7 +35,7 @@ export default async function ContactsPage({
   const byId = new Map(allContacts.map((c) => [c.id, c]));
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex max-w-5xl flex-col gap-6">
       <div className="flex items-center justify-between">
         <h1 className="page-title">Contacts</h1>
         <Link href="/contacts/new" className="btn btn-primary">
@@ -45,7 +46,7 @@ export default async function ContactsPage({
         People and companies, in your own categories. Nest related contacts (tenants in a
         household, people at a company) and link any of them to transaction lines. Manage the
         type list in{" "}
-        <Link href="/settings/contact-types" className="text-emerald-600 hover:underline">
+        <Link href="/settings/contact-types" className="text-emerald-700 dark:text-emerald-600 hover:underline">
           Settings → Contact types
         </Link>
         .
@@ -82,7 +83,7 @@ export default async function ContactsPage({
           <tbody>
             {ordered.length === 0 && (
               <tr>
-                <td className="td text-zinc-500" colSpan={7}>
+                <td className="td text-zinc-500 dark:text-zinc-400" colSpan={7}>
                   No contacts yet — add one with New contact.
                 </td>
               </tr>
@@ -93,12 +94,12 @@ export default async function ContactsPage({
                 <tr key={contact.id}>
                   <td className="td">
                     <span style={{ paddingLeft: `${row.depth * 1.25}rem` }}>
-                      {row.depth > 0 && <span className="mr-1 text-zinc-400">└</span>}
+                      {row.depth > 0 && <span className="mr-1 text-zinc-500 dark:text-zinc-400">└</span>}
                       <Link href={`/contacts/${contact.id}`} className="font-medium hover:underline">
                         {contact.name}
                       </Link>
                       {contact._count.children > 0 && (
-                        <span className="ml-2 text-xs text-zinc-400">
+                        <span className="ml-2 text-xs text-zinc-500 dark:text-zinc-400">
                           {contact._count.children} nested
                         </span>
                       )}
@@ -106,13 +107,13 @@ export default async function ContactsPage({
                   </td>
                   <td className="td">
                     {contact.type && (
-                      <span className="badge text-white" style={{ backgroundColor: contact.type.color }}>
+                      <span className="badge badge-tint" style={tint(contact.type.color)}>
                         {contact.type.name.toLowerCase()}
                       </span>
                     )}
                   </td>
-                  <td className="td text-zinc-500">{contact.email ?? ""}</td>
-                  <td className="td text-zinc-500">{contact.phone ?? ""}</td>
+                  <td className="td text-zinc-500 dark:text-zinc-400">{contact.email ?? ""}</td>
+                  <td className="td text-zinc-500 dark:text-zinc-400">{contact.phone ?? ""}</td>
                   <td className="td text-right">{contact._count.invoices}</td>
                   <td className="td text-right">{contact._count.lines}</td>
                   <td className="td text-right">

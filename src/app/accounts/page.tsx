@@ -24,20 +24,20 @@ function AccountRow({ node, depth }: { node: AccountNode; depth: number }) {
       <tr className={account.isArchived ? "opacity-50" : ""}>
         <td className="td">
           <span style={{ paddingLeft: `${depth * 1.25}rem` }}>
-            {account.code && <span className="mr-2 font-mono text-xs text-zinc-400">{account.code}</span>}
+            {account.code && <span className="mr-2 font-mono text-xs text-zinc-500 dark:text-zinc-400">{account.code}</span>}
             <Link href={`/accounts/${account.id}`} className="hover:underline">
               {account.name}
             </Link>
             {account.isArchived && <span className="badge ml-2 bg-zinc-200 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">archived</span>}
           </span>
         </td>
-        <td className="td text-xs text-zinc-500">{account.taxLine ?? ""}</td>
+        <td className="td text-xs text-zinc-500 dark:text-zinc-400">{account.taxLine ?? ""}</td>
         <td className="td text-right money">
           <Link
             // Parent balances are rolled up, so drill into the account + its
             // sub-accounts to match the figure shown.
             href={`/transactions?account=${account.id}${node.children.length > 0 ? "&subaccounts=1" : ""}`}
-            className="hover:text-emerald-600 hover:underline dark:hover:text-emerald-400"
+            className="hover:text-emerald-700 hover:underline dark:hover:text-emerald-400"
             title={
               node.children.length > 0
                 ? "View transactions for this account and its sub-accounts"

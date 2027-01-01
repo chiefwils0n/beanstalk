@@ -195,7 +195,7 @@ export function InvoiceForm({
                 {items.length > 1 && (
                   <button
                     type="button"
-                    className="text-zinc-400 hover:text-red-500"
+                    className="text-zinc-500 dark:text-zinc-400 hover:text-red-500"
                     onClick={() => setItems((prev) => prev.filter((_, idx) => idx !== i))}
                   >
                     ✕

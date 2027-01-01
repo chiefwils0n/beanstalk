@@ -19,7 +19,7 @@ export default async function BusinessesPage() {
   ]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex max-w-4xl flex-col gap-6">
 
       {businesses.length === 0 && (
         <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm dark:border-emerald-800 dark:bg-emerald-950">
@@ -34,7 +34,7 @@ export default async function BusinessesPage() {
             <p className="font-semibold">
               <Link
                 href={`/settings/businesses/${business.id}`}
-                className="hover:text-emerald-600 hover:underline dark:hover:text-emerald-400"
+                className="hover:text-emerald-700 hover:underline dark:hover:text-emerald-400"
               >
                 {business.name}
               </Link>

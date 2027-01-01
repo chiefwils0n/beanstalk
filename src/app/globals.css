@@ -19,10 +19,12 @@ body {
     @apply inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800;
   }
   .btn-primary {
-    @apply border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700 dark:border-emerald-500 dark:bg-emerald-600 dark:text-white dark:hover:bg-emerald-500;
+    @apply border-emerald-700 bg-emerald-700 text-white hover:bg-emerald-800 dark:border-emerald-600 dark:bg-emerald-700 dark:text-white dark:hover:bg-emerald-800;
   }
+  /* Quiet until you point at it (or tab to it), so a list of Delete buttons
+     doesn't outshine the data. */
   .btn-danger {
-    @apply border-red-300 text-red-600 hover:bg-red-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-950;
+    @apply text-zinc-500 hover:border-red-300 hover:bg-red-50 hover:text-red-600 focus-visible:border-red-300 focus-visible:text-red-600 dark:text-zinc-400 dark:hover:border-red-900 dark:hover:bg-red-950 dark:hover:text-red-400 dark:focus-visible:border-red-900 dark:focus-visible:text-red-400;
   }
   .btn-sm {
     @apply px-2 py-1 text-xs;
@@ -46,6 +48,13 @@ body {
   }
   .badge {
     @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium;
+  }
+  /* A badge tinted from a user-picked colour: set `style={tint(color)}`. Mixing
+     the text towards black or white keeps any colour readable in both modes. */
+  .badge-tint {
+    background-color: color-mix(in srgb, var(--tint) 16%, transparent);
+    color: color-mix(in srgb, var(--tint) 50%, black);
+    @apply dark:bg-[color-mix(in_srgb,var(--tint)_18%,transparent)] dark:text-[color-mix(in_srgb,var(--tint)_55%,white)];
   }
   /* Money: clean sans figures with tabular (fixed-width) digits so columns
      still align without the typewriter look of a monospace font. */

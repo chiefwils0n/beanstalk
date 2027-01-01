@@ -24,7 +24,7 @@ export default async function ClosingDatePage() {
                 Books are closed through <span className="font-medium">{formatDate(lockDate)}</span>.
               </>
             ) : (
-              <span className="text-zinc-500">No closing date — every period is open.</span>
+              <span className="text-zinc-500 dark:text-zinc-400">No closing date — every period is open.</span>
             )}
           </p>
         </div>
@@ -49,7 +49,7 @@ export default async function ClosingDatePage() {
         )}
       </div>
 
-      <p className="text-xs text-zinc-400">
+      <p className="text-xs text-zinc-500 dark:text-zinc-400">
         To correct something in a closed period, move the closing date back, make the change, then
         set it again. Each business has its own closing date.
       </p>

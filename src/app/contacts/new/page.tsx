@@ -19,9 +19,9 @@ export default async function NewContactPage() {
   ]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex max-w-4xl flex-col gap-6">
       <div>
-        <Link href="/contacts" className="text-sm text-emerald-600 hover:underline">
+        <Link href="/contacts" className="text-sm text-emerald-700 dark:text-emerald-600 hover:underline">
           ← Contacts
         </Link>
         <h1 className="page-title mt-1">New contact</h1>

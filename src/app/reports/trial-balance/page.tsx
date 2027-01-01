@@ -23,11 +23,11 @@ export default async function TrialBalancePage({
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
-          <Link href="/reports" className="text-sm text-emerald-600 hover:underline">
+          <Link href="/reports" className="text-sm text-emerald-700 dark:text-emerald-600 hover:underline">
             ← Reports
           </Link>
           <h1 className="page-title mt-1">Trial Balance</h1>
-          <p className="text-sm text-zinc-500">{business.name}</p>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">{business.name}</p>
         </div>
         <a
           className="btn btn-sm"
@@ -65,16 +65,16 @@ export default async function TrialBalancePage({
                 <tr key={row.account.id}>
                   <td className="td">
                     {row.account.code && (
-                      <span className="mr-2 font-mono text-xs text-zinc-400">{row.account.code}</span>
+                      <span className="mr-2 font-mono text-xs text-zinc-500 dark:text-zinc-400">{row.account.code}</span>
                     )}
                     {row.synthetic ? (
-                      <span className="text-zinc-500">{row.account.name}</span>
+                      <span className="text-zinc-500 dark:text-zinc-400">{row.account.name}</span>
                     ) : (
                       <Link
                         // Balance-sheet accounts are cumulative, so drill to all
                         // activity through `to`; income/expense drill the period.
                         href={ledgerHref(row.account.id, { from: isPL ? sp.from : undefined, to: sp.to })}
-                        className="hover:text-emerald-600 hover:underline dark:hover:text-emerald-400"
+                        className="hover:text-emerald-700 hover:underline dark:hover:text-emerald-400"
                       >
                         {row.account.name}
                       </Link>
@@ -96,7 +96,7 @@ export default async function TrialBalancePage({
         </table>
       </div>
 
-      <p className={`text-sm ${report.totalDebit === report.totalCredit ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}>
+      <p className={`text-sm ${report.totalDebit === report.totalCredit ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400"}`}>
         {report.totalDebit === report.totalCredit
           ? "✓ Debits equal credits — the books are in balance."
           : "⚠ Debits do not equal credits."}

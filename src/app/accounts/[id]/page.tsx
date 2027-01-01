@@ -30,11 +30,11 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <Link href="/accounts" className="text-sm text-emerald-600 hover:underline">
+        <Link href="/accounts" className="text-sm text-emerald-700 dark:text-emerald-600 hover:underline">
           ← Chart of Accounts
         </Link>
         <h1 className="page-title mt-1">
-          {account.code && <span className="mr-2 font-mono text-zinc-400">{account.code}</span>}
+          {account.code && <span className="mr-2 font-mono text-zinc-500 dark:text-zinc-400">{account.code}</span>}
           {account.name}
         </h1>
       </div>
@@ -93,7 +93,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
       <div className="card">
         <h2 className="mb-3 font-semibold">Recent activity</h2>
         {lines.length === 0 ? (
-          <p className="text-sm text-zinc-500">No transactions posted to this account.</p>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">No transactions posted to this account.</p>
         ) : (
           <table className="w-full">
             <thead>
@@ -107,7 +107,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
             <tbody>
               {lines.map((line) => (
                 <tr key={line.id}>
-                  <td className="td whitespace-nowrap text-zinc-500">{formatDate(line.entry.date)}</td>
+                  <td className="td whitespace-nowrap text-zinc-500 dark:text-zinc-400">{formatDate(line.entry.date)}</td>
                   <td className="td">
                     <Link href={`/transactions/${line.entryId}`} className="hover:underline">
                       {line.entry.memo}

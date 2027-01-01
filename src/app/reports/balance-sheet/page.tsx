@@ -21,11 +21,11 @@ export default async function BalanceSheetPage({
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
-          <Link href="/reports" className="text-sm text-emerald-600 hover:underline">
+          <Link href="/reports" className="text-sm text-emerald-700 dark:text-emerald-600 hover:underline">
             ← Reports
           </Link>
           <h1 className="page-title mt-1">Balance Sheet</h1>
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
             {business.name} · as of {formatDate(asOf)}
           </p>
         </div>
@@ -64,7 +64,7 @@ export default async function BalanceSheetPage({
               <td className="td">
                 <Link
                   href={`/reports/profit-loss?to=${toDateInput(asOf)}`}
-                  className="hover:text-emerald-600 hover:underline dark:hover:text-emerald-400"
+                  className="hover:text-emerald-700 hover:underline dark:hover:text-emerald-400"
                 >
                   Net income (earnings to date)
                 </Link>
@@ -86,7 +86,7 @@ export default async function BalanceSheetPage({
       </div>
 
       {!balanced && (
-        <p className="text-sm text-red-600 dark:text-red-400">
+        <p className="text-sm text-red-700 dark:text-red-400">
           ⚠ Assets do not equal liabilities + equity. Check for one-sided entries created
           outside Beanstalk.
         </p>

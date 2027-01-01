@@ -29,7 +29,7 @@ export function AuditList({
   linkEntries?: boolean;
 }) {
   if (events.length === 0) {
-    return <p className="text-sm text-zinc-500">No history yet.</p>;
+    return <p className="text-sm text-zinc-500 dark:text-zinc-400">No history yet.</p>;
   }
   return (
     <table className="w-full">
@@ -41,7 +41,7 @@ export function AuditList({
                 {e.action.toLowerCase()}
               </span>
             </td>
-            <td className="td whitespace-nowrap text-zinc-500">
+            <td className="td whitespace-nowrap text-zinc-500 dark:text-zinc-400">
               {e.createdAt.toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}
             </td>
             <td className="td">
@@ -62,7 +62,7 @@ export function AuditList({
                           {c.label}: <span className="line-through">{c.from}</span> → {c.to}
                         </>
                       ) : c.kind === "line-added" ? (
-                        <span className="text-emerald-600 dark:text-emerald-400">+ {c.text}</span>
+                        <span className="text-emerald-700 dark:text-emerald-400">+ {c.text}</span>
                       ) : (
                         <span className="text-rose-600 dark:text-rose-400">− {c.text}</span>
                       )}

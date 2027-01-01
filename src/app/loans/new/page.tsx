@@ -19,7 +19,7 @@ export default async function NewLoanPage() {
   const expenseOptions = flattenAccounts(accounts.filter((a) => a.type === "EXPENSE"));
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex max-w-4xl flex-col gap-6">
       <h1 className="page-title">New loan</h1>
       <p className="text-sm text-zinc-500 dark:text-zinc-400">
         For an existing loan, enter the <em>current</em> balance as the principal and the
@@ -114,7 +114,7 @@ export default async function NewLoanPage() {
                 </option>
               ))}
             </select>
-            <p className="mt-1 text-xs text-zinc-500">
+            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
               If set, the selected loan is closed (history kept) and linked as this loan&apos;s
               predecessor.
             </p>

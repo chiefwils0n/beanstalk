@@ -18,19 +18,19 @@ export default async function FixedAssetsReportPage({
   const years = Array.from({ length: 6 }, (_, i) => currentYear - i);
   const { totals } = report;
   const diffTone = (value: number) =>
-    value === 0 ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400";
+    value === 0 ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400";
 
   return (
     <div data-report-width="wide" className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
-          <Link href="/reports" className="text-sm text-emerald-600 hover:underline">
+          <Link href="/reports" className="text-sm text-emerald-700 dark:text-emerald-600 hover:underline">
             ← Reports
           </Link>
           <h1 className="page-title mt-1">Fixed Assets &amp; Depreciation — {year}</h1>
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
             {business.name} · straight-line schedule by class · assets managed under{" "}
-            <Link href="/settings/fixed-assets" className="text-emerald-600 hover:underline">
+            <Link href="/settings/fixed-assets" className="text-emerald-700 dark:text-emerald-600 hover:underline">
               Settings → Fixed assets
             </Link>
           </p>
@@ -57,7 +57,7 @@ export default async function FixedAssetsReportPage({
       {report.assetCount === 0 && (
         <div className="card text-sm">
           No assets in service by the end of {year}. Add them in{" "}
-          <Link href="/settings/fixed-assets" className="text-emerald-600 hover:underline">
+          <Link href="/settings/fixed-assets" className="text-emerald-700 dark:text-emerald-600 hover:underline">
             Settings → Fixed assets
           </Link>{" "}
           to get a schedule; until then only the ledger&apos;s depreciation is shown.
@@ -90,13 +90,13 @@ export default async function FixedAssetsReportPage({
                     <tr key={asset.id}>
                       <td className="td pl-8">
                         {asset.name}
-                        <span className="ml-2 text-xs text-zinc-500">
+                        <span className="ml-2 text-xs text-zinc-500 dark:text-zinc-400">
                           {ASSET_CATEGORY_LABELS[asset.category as AssetCategory] ?? asset.category}
                           {asset.disposedAt && ` · disposed ${formatDate(asset.disposedAt)}`}
                         </span>
                       </td>
-                      <td className="td whitespace-nowrap text-zinc-500">{formatDate(asset.placedInService)}</td>
-                      <td className="td text-right whitespace-nowrap text-zinc-500">
+                      <td className="td whitespace-nowrap text-zinc-500 dark:text-zinc-400">{formatDate(asset.placedInService)}</td>
+                      <td className="td text-right whitespace-nowrap text-zinc-500 dark:text-zinc-400">
                         {asset.lifeYears > 0 ? `${asset.lifeYears} yr` : "—"}
                       </td>
                       <td className="td text-right money">{formatMoney(asset.cost)}</td>
@@ -115,13 +115,13 @@ export default async function FixedAssetsReportPage({
                     <td className="td text-right money font-medium">{formatMoney(group.netBookValue)}</td>
                   </tr>
                   <tr>
-                    <td className="td pl-8 text-sm text-zinc-500" colSpan={5}>
+                    <td className="td pl-8 text-sm text-zinc-500 dark:text-zinc-400" colSpan={5}>
                       Depreciation expense in the ledger
                       <span className={`ml-3 ${diffTone(group.difference)}`}>
                         {group.difference === 0 ? "matches the schedule" : `ledger minus schedule ${formatMoney(group.difference)}`}
                       </span>
                     </td>
-                    <td className="td text-right money text-zinc-500">{formatMoney(group.ledger)}</td>
+                    <td className="td text-right money text-zinc-500 dark:text-zinc-400">{formatMoney(group.ledger)}</td>
                     <td className="td" />
                   </tr>
                 </Fragment>
@@ -150,7 +150,7 @@ export default async function FixedAssetsReportPage({
         </div>
       )}
 
-      <p className="text-xs text-zinc-400">
+      <p className="text-xs text-zinc-500 dark:text-zinc-400">
         Depreciation here is straight-line (cost ÷ life, pro-rated by the convention) and posts
         nothing to the ledger. It does not compute accelerated MACRS methods, bonus depreciation
         or Section 179, so equipment and improvements can differ from your tax software&apos;s

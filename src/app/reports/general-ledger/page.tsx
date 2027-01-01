@@ -58,11 +58,11 @@ export default async function GeneralLedgerPage({
     <div data-report-width="full" className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
-          <Link href="/reports" className="text-sm text-emerald-600 hover:underline">
+          <Link href="/reports" className="text-sm text-emerald-700 dark:text-emerald-600 hover:underline">
             ← Reports
           </Link>
           <h1 className="page-title mt-1">General Ledger</h1>
-          <p className="text-sm text-zinc-500">{business.name}</p>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">{business.name}</p>
         </div>
         <a
           className="btn btn-sm"
@@ -145,18 +145,18 @@ export default async function GeneralLedgerPage({
           <tbody>
             {lines.length === 0 && (
               <tr>
-                <td className="td text-zinc-500" colSpan={5 + (hasClasses ? 1 : 0) + (hasContacts ? 1 : 0)}>
+                <td className="td text-zinc-500 dark:text-zinc-400" colSpan={5 + (hasClasses ? 1 : 0) + (hasContacts ? 1 : 0)}>
                   No activity in this range.
                 </td>
               </tr>
             )}
             {lines.map((line) => (
               <tr key={line.id}>
-                <td className="td whitespace-nowrap text-zinc-500">{formatDate(line.entry.date)}</td>
+                <td className="td whitespace-nowrap text-zinc-500 dark:text-zinc-400">{formatDate(line.entry.date)}</td>
                 <td className="td">
                   <Link
                     href={`/reports/general-ledger?account=${line.accountId}${sp.from ? `&from=${sp.from}` : ""}${sp.to ? `&to=${sp.to}` : ""}`}
-                    className="hover:text-emerald-600 hover:underline dark:hover:text-emerald-400"
+                    className="hover:text-emerald-700 hover:underline dark:hover:text-emerald-400"
                     title={`Filter to ${line.account.name}`}
                   >
                     {line.account.name}
@@ -172,7 +172,7 @@ export default async function GeneralLedgerPage({
                     {line.contact ? (
                       <Link
                         href={`/reports/general-ledger?contact=${line.contactId}${sp.from ? `&from=${sp.from}` : ""}${sp.to ? `&to=${sp.to}` : ""}`}
-                        className="hover:text-emerald-600 hover:underline dark:hover:text-emerald-400"
+                        className="hover:text-emerald-700 hover:underline dark:hover:text-emerald-400"
                         title={`Filter to ${line.contact.name}`}
                       >
                         {line.contact.name}

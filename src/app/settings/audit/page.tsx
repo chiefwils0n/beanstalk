@@ -12,7 +12,7 @@ export default async function AuditLogPage() {
   });
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex max-w-5xl flex-col gap-4">
       <p className="text-sm text-zinc-500 dark:text-zinc-400">
         Every change to a transaction — created, updated, voided, or deleted — is recorded here
         (most recent first). Deleted transactions stay in the log even though the entry is gone.

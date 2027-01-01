@@ -12,7 +12,7 @@ export default async function TagsPage() {
   });
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex max-w-4xl flex-col gap-6">
       <p className="text-sm text-zinc-500 dark:text-zinc-400">
         Tag transactions to track projects, clients, locations, or anything else across
         accounts. Filter the transaction list by tag at any time.
@@ -20,7 +20,7 @@ export default async function TagsPage() {
 
       <div className="card">
         {tags.length === 0 ? (
-          <p className="text-sm text-zinc-500">No tags yet — create one below.</p>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">No tags yet — create one below.</p>
         ) : (
           <table className="w-full">
             <thead>

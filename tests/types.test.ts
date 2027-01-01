@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { normalBalance, signedBalance } from "../src/lib/types";
+import { normalBalance, scheduleLabel, signedBalance } from "../src/lib/types";
 
 describe("account sign conventions", () => {
   it("assets and expenses are debit-normal; the rest credit-normal", () => {
@@ -17,5 +17,13 @@ describe("account sign conventions", () => {
     // a credit-normal account: credit increases, debit decreases
     expect(signedBalance("INCOME", 0, 10000)).toBe(10000);
     expect(signedBalance("LIABILITY", 2000, 5000)).toBe(3000);
+  });
+});
+
+describe("scheduleLabel", () => {
+  it("uses the singular for 1 and the plural otherwise", () => {
+    expect(scheduleLabel("MONTHLY", 1)).toBe("every month");
+    expect(scheduleLabel("YEARLY", 1)).toBe("every year");
+    expect(scheduleLabel("MONTHLY", 3)).toBe("every 3 months");
   });
 });

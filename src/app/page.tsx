@@ -8,6 +8,7 @@ import { runAllDueRecurring } from "../lib/actions";
 import { formatMoney, formatDate, todayUTC, toDateInput } from "../lib/money";
 import { cashOnHand, needsAttention, propertyScorecard, rentThisMonth } from "../lib/dashboardData";
 import type { RentStatus } from "../lib/dashboard";
+import { tint } from "../lib/tint";
 
 const RENT_BADGES: Record<RentStatus, { text: string; className: string }> = {
   paid: { text: "Paid", className: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300" },
@@ -170,7 +171,7 @@ export default async function Dashboard() {
                 <span aria-hidden className="text-amber-500">
                   •
                 </span>
-                <Link href={item.href} className="hover:text-emerald-600 hover:underline dark:hover:text-emerald-400">
+                <Link href={item.href} className="hover:text-emerald-700 hover:underline dark:hover:text-emerald-400">
                   {item.text}
                 </Link>
               </li>
@@ -190,7 +191,7 @@ export default async function Dashboard() {
           }
         >
           {cash.rows.length === 0 ? (
-            <p className="text-sm text-zinc-500">No bank accounts with a balance yet.</p>
+            <p className="text-sm text-zinc-500 dark:text-zinc-400">No bank accounts with a balance yet.</p>
           ) : (
             <table className="w-full">
               <tbody>
@@ -200,7 +201,7 @@ export default async function Dashboard() {
                       <Link href={`/reports/general-ledger?account=${account.id}`} className="hover:underline">
                         {account.name}
                       </Link>
-                      <div className="text-xs text-zinc-500">
+                      <div className="text-xs text-zinc-500 dark:text-zinc-400">
                         {lastReconciled ? `reconciled to ${formatDate(lastReconciled)}` : "never reconciled"}
                       </div>
                     </td>
@@ -228,7 +229,7 @@ export default async function Dashboard() {
           }
         >
           {rent.rows.length === 0 ? (
-            <p className="text-sm text-zinc-500">
+            <p className="text-sm text-zinc-500 dark:text-zinc-400">
               {rent.hasRentAccounts
                 ? "No rent recorded this month or in the three months before it."
                 : "No rental income account found (tax line or name)."}
@@ -244,11 +245,11 @@ export default async function Dashboard() {
                           {row.name}
                         </Link>
                       ) : (
-                        <span className="text-zinc-500">{row.name}</span>
+                        <span className="text-zinc-500 dark:text-zinc-400">{row.name}</span>
                       )}
-                      <div className="text-xs text-zinc-500">{row.property}</div>
+                      <div className="text-xs text-zinc-500 dark:text-zinc-400">{row.property}</div>
                     </td>
-                    <td className="td whitespace-nowrap text-sm text-zinc-500">
+                    <td className="td whitespace-nowrap text-sm text-zinc-500 dark:text-zinc-400">
                       {row.receivedOn
                         ? formatDate(row.receivedOn)
                         : row.expected > 0
@@ -334,13 +335,13 @@ export default async function Dashboard() {
           }
         >
           {recentEntries.length === 0 ? (
-            <p className="text-sm text-zinc-500">No transactions yet.</p>
+            <p className="text-sm text-zinc-500 dark:text-zinc-400">No transactions yet.</p>
           ) : (
             <table className="w-full">
               <tbody>
                 {recentEntries.map((entry) => (
                   <tr key={entry.id}>
-                    <td className="td whitespace-nowrap text-zinc-500">{formatDate(entry.date)}</td>
+                    <td className="td whitespace-nowrap text-zinc-500 dark:text-zinc-400">{formatDate(entry.date)}</td>
                     <td className="td">
                       <Link href={`/transactions/${entry.id}`} className="hover:underline">
                         {entry.memo}
@@ -348,8 +349,8 @@ export default async function Dashboard() {
                       {entry.tags.map(({ tag }) => (
                         <span
                           key={tag.id}
-                          className="badge ml-1.5 text-white"
-                          style={{ backgroundColor: tag.color }}
+                          className="badge badge-tint ml-1.5"
+                          style={tint(tag.color)}
                         >
                           {tag.name}
                         </span>
@@ -375,7 +376,7 @@ export default async function Dashboard() {
           }
         >
           {openInvoices.length === 0 ? (
-            <p className="text-sm text-zinc-500">No open invoices.</p>
+            <p className="text-sm text-zinc-500 dark:text-zinc-400">No open invoices.</p>
           ) : (
             <table className="w-full">
               <tbody>
@@ -389,7 +390,7 @@ export default async function Dashboard() {
                         </Link>
                       </td>
                       <td className="td">{invoice.customer.name}</td>
-                      <td className={`td whitespace-nowrap ${overdue ? "text-red-600 dark:text-red-400" : "text-zinc-500"}`}>
+                      <td className={`td whitespace-nowrap ${overdue ? "text-red-600 dark:text-red-400" : "text-zinc-500 dark:text-zinc-400"}`}>
                         due {formatDate(invoice.dueDate)}
                       </td>
                       <td className="td text-right money">{formatMoney(invoice.total)}</td>

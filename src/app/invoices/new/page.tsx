@@ -22,7 +22,7 @@ export default async function NewInvoicePage() {
   due.setUTCDate(due.getUTCDate() + 30);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex max-w-5xl flex-col gap-6">
       <h1 className="page-title">New invoice</h1>
       <InvoiceForm
         customers={customers.map((c) => ({ id: c.id, name: c.name }))}

@@ -4,7 +4,7 @@ import { partnerCapital } from "../../../lib/accounting";
 import { formatMoney, todayUTC } from "../../../lib/money";
 import { ledgerHref, type DrillRange } from "../../../components/ReportTree";
 
-const DRILL_LINK = "hover:text-emerald-600 hover:underline dark:hover:text-emerald-400";
+const DRILL_LINK = "hover:text-emerald-700 hover:underline dark:hover:text-emerald-400";
 
 export default async function PartnerCapitalPage({
   searchParams,
@@ -32,14 +32,14 @@ export default async function PartnerCapitalPage({
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
-          <Link href="/reports" className="text-sm text-emerald-600 hover:underline">
+          <Link href="/reports" className="text-sm text-emerald-700 dark:text-emerald-600 hover:underline">
             ← Reports
           </Link>
           <h1 className="page-title mt-1">Partner Capital — {year}</h1>
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
             {business.name}
             {business.taxId && ` · EIN ${business.taxId}`} · book basis · partners set under{" "}
-            <Link href="/settings/partners" className="text-emerald-600 hover:underline">
+            <Link href="/settings/partners" className="text-emerald-700 dark:text-emerald-600 hover:underline">
               Settings → Partners
             </Link>
           </p>
@@ -66,7 +66,7 @@ export default async function PartnerCapitalPage({
       {!report.allocated && (
         <div className="card text-sm">
           No partners with an ownership percentage yet, so only the total is shown. Add them in{" "}
-          <Link href="/settings/partners" className="text-emerald-600 hover:underline">
+          <Link href="/settings/partners" className="text-emerald-700 dark:text-emerald-600 hover:underline">
             Settings → Partners
           </Link>
           .
@@ -87,7 +87,7 @@ export default async function PartnerCapitalPage({
               {rows.map((r) => (
                 <th key={r.partner.id} className="th text-right whitespace-nowrap">
                   {r.partner.name}
-                  <div className="text-xs font-normal text-zinc-500">{(r.share * 100).toFixed(2).replace(/\.?0+$/, "")}%</div>
+                  <div className="text-xs font-normal text-zinc-500 dark:text-zinc-400">{(r.share * 100).toFixed(2).replace(/\.?0+$/, "")}%</div>
                 </th>
               ))}
               <th className="th text-right">Total</th>
@@ -114,13 +114,13 @@ export default async function PartnerCapitalPage({
       <div className="card flex items-center justify-between text-sm">
         <span>
           Total equity on the{" "}
-          <Link href={`/reports/balance-sheet?asOf=${year}-12-31`} className="text-emerald-600 hover:underline">
+          <Link href={`/reports/balance-sheet?asOf=${year}-12-31`} className="text-emerald-700 dark:text-emerald-600 hover:underline">
             balance sheet at December 31, {year}
           </Link>
         </span>
         <span className="money">
           {formatMoney(report.balanceSheetEquity)}
-          <span className={`ml-3 ${tieOut === 0 ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"}`}>
+          <span className={`ml-3 ${tieOut === 0 ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400"}`}>
             {tieOut === 0 ? "ties out" : `off by ${formatMoney(tieOut)}`}
           </span>
         </span>
@@ -148,7 +148,7 @@ export default async function PartnerCapitalPage({
                   </td>
                   <td className="td text-right money">{d.contributions === 0 ? "" : formatMoney(d.contributions)}</td>
                   <td className="td text-right money">{d.distributions === 0 ? "" : formatMoney(d.distributions)}</td>
-                  <td className="td text-right money text-zinc-500">{d.tagged === 0 ? "" : formatMoney(d.tagged)}</td>
+                  <td className="td text-right money text-zinc-500 dark:text-zinc-400">{d.tagged === 0 ? "" : formatMoney(d.tagged)}</td>
                 </tr>
               ))}
             </tbody>
@@ -156,7 +156,7 @@ export default async function PartnerCapitalPage({
         </div>
       )}
 
-      <p className="text-xs text-zinc-400">
+      <p className="text-xs text-zinc-500 dark:text-zinc-400">
         Book basis, from the ledger: credits to equity accounts count as contributions and debits
         as distributions. Equity lines tagged with a partner&apos;s contact go to that partner;
         untagged lines and net income are split by the ownership percentages on file, which are

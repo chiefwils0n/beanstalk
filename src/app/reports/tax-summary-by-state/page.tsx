@@ -7,7 +7,7 @@ import { NO_STATE_KEY, type StateColumn, type StateTaxGroup, type TaxAllocation 
 import { ReportSectionHeader } from "../../../components/ReportSection";
 import { ledgerHref, type DrillRange } from "../../../components/ReportTree";
 
-const DRILL_LINK = "hover:text-emerald-600 hover:underline dark:hover:text-emerald-400";
+const DRILL_LINK = "hover:text-emerald-700 hover:underline dark:hover:text-emerald-400";
 
 function GroupRows({
   groups,
@@ -33,14 +33,14 @@ function GroupRows({
           </tr>
           {group.accounts.map(({ account, values, total }) => (
             <tr key={account.id}>
-              <td className="td pl-8 text-zinc-500">
+              <td className="td pl-8 text-zinc-500 dark:text-zinc-400">
                 {account.code && <span className="mr-2 font-mono text-xs">{account.code}</span>}
                 <Link href={ledgerHref(account.id, drill)} className={DRILL_LINK}>
                   {account.name}
                 </Link>
               </td>
               {columns.map((col) => (
-                <td key={col.key} className="td text-right money text-zinc-500 whitespace-nowrap">
+                <td key={col.key} className="td text-right money text-zinc-500 dark:text-zinc-400 whitespace-nowrap">
                   {values[col.key] === 0 ? (
                     ""
                   ) : col.drillClassId ? (
@@ -56,7 +56,7 @@ function GroupRows({
                   )}
                 </td>
               ))}
-              <td className="td text-right money text-zinc-500 whitespace-nowrap">{formatMoney(total)}</td>
+              <td className="td text-right money text-zinc-500 dark:text-zinc-400 whitespace-nowrap">{formatMoney(total)}</td>
             </tr>
           ))}
         </tbody>
@@ -79,7 +79,7 @@ function TotalRow({
   net?: boolean;
 }) {
   const tone = (value: number) =>
-    net ? (value < 0 ? "text-red-600 dark:text-red-400" : "text-emerald-600 dark:text-emerald-400") : "";
+    net ? (value < 0 ? "text-red-700 dark:text-red-400" : "text-emerald-800 dark:text-emerald-400") : "";
   return (
     <tr className={net ? "grand-total-row" : "total-row"}>
       <td className="td font-bold whitespace-nowrap">{label}</td>
@@ -115,14 +115,14 @@ export default async function TaxSummaryByStatePage({
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
-          <Link href="/reports" className="text-sm text-emerald-600 hover:underline">
+          <Link href="/reports" className="text-sm text-emerald-700 dark:text-emerald-600 hover:underline">
             ← Reports
           </Link>
           <h1 className="page-title mt-1">Tax Summary by State — {year}</h1>
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
             {business.name}
             {business.taxId && ` · EIN ${business.taxId}`} · each class counted in the state set under{" "}
-            <Link href="/settings/classes" className="text-emerald-600 hover:underline">
+            <Link href="/settings/classes" className="text-emerald-700 dark:text-emerald-600 hover:underline">
               Settings → Classes
             </Link>
           </p>
@@ -157,14 +157,14 @@ export default async function TaxSummaryByStatePage({
       </form>
 
       {columns.length === 0 ? (
-        <div className="card text-sm text-zinc-500">No income or expense activity in {year}.</div>
+        <div className="card text-sm text-zinc-500 dark:text-zinc-400">No income or expense activity in {year}.</div>
       ) : (
         <>
           {!report.hasStates && (
             <div className="card text-sm">
               None of the classes with activity in {year} has a state yet, so everything is in one
               column. Set a state on each class in{" "}
-              <Link href="/settings/classes" className="text-emerald-600 hover:underline">
+              <Link href="/settings/classes" className="text-emerald-700 dark:text-emerald-600 hover:underline">
                 Settings → Classes
               </Link>{" "}
               to split this report.
@@ -192,7 +192,7 @@ export default async function TaxSummaryByStatePage({
                   {columns.map((col) => (
                     <th key={col.key} className="th text-right whitespace-nowrap">
                       {col.label}
-                      <div className="text-xs font-normal text-zinc-500">{col.sources.join(", ")}</div>
+                      <div className="text-xs font-normal text-zinc-500 dark:text-zinc-400">{col.sources.join(", ")}</div>
                     </th>
                   ))}
                   <th className="th text-right">Total</th>
@@ -219,7 +219,7 @@ export default async function TaxSummaryByStatePage({
         </>
       )}
 
-      <p className="text-xs text-zinc-400">
+      <p className="text-xs text-zinc-500 dark:text-zinc-400">
         A line&apos;s state is the state of its class; lines with no class, or a class with no
         state, count as &ldquo;No state&rdquo;. How income and shared costs are actually apportioned
         differs by state — this is a bookkeeping worksheet for your tax preparer, not tax advice.

@@ -42,11 +42,11 @@ export default async function VendorPaymentsPage({
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
-          <Link href="/reports" className="text-sm text-emerald-600 hover:underline">
+          <Link href="/reports" className="text-sm text-emerald-700 dark:text-emerald-600 hover:underline">
             ← Reports
           </Link>
           <h1 className="page-title mt-1">1099 Vendor Payments — {year}</h1>
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
             {business.name} · cash paid to each contact, flagged at {formatMoney(threshold)} or more
           </p>
         </div>
@@ -119,7 +119,7 @@ export default async function VendorPaymentsPage({
             </tr>
             {over.length === 0 && (
               <tr>
-                <td className="td text-zinc-500" colSpan={5}>
+                <td className="td text-zinc-500 dark:text-zinc-400" colSpan={5}>
                   Nobody was paid {formatMoney(threshold)} or more in {year}.
                 </td>
               </tr>
@@ -131,15 +131,15 @@ export default async function VendorPaymentsPage({
                     {r.contact.name}
                   </Link>
                 </td>
-                <td className="td text-zinc-500">{r.typeName ?? ""}</td>
-                <td className="td text-sm text-zinc-500">
+                <td className="td text-zinc-500 dark:text-zinc-400">{r.typeName ?? ""}</td>
+                <td className="td text-sm text-zinc-500 dark:text-zinc-400">
                   {missing(r) ? (
                     <span className="text-amber-700 dark:text-amber-300">Address incomplete</span>
                   ) : (
                     [r.contact.address, r.contact.city, r.contact.state, r.contact.zip].filter(Boolean).join(", ")
                   )}
                 </td>
-                <td className="td text-sm whitespace-nowrap text-zinc-500">
+                <td className="td text-sm whitespace-nowrap text-zinc-500 dark:text-zinc-400">
                   {r.contact.taxId ? (
                     shownTaxId(r.contact.taxId)
                   ) : (
@@ -172,9 +172,9 @@ export default async function VendorPaymentsPage({
                     {r.contact.name}
                   </Link>
                 </td>
-                <td className="td text-zinc-500">{r.typeName ?? ""}</td>
+                <td className="td text-zinc-500 dark:text-zinc-400">{r.typeName ?? ""}</td>
                 <td className="td" />
-                <td className="td text-sm whitespace-nowrap text-zinc-500">{shownTaxId(r.contact.taxId)}</td>
+                <td className="td text-sm whitespace-nowrap text-zinc-500 dark:text-zinc-400">{shownTaxId(r.contact.taxId)}</td>
                 <td className="td text-right money">{formatMoney(r.paid)}</td>
               </tr>
             ))}
@@ -182,7 +182,7 @@ export default async function VendorPaymentsPage({
         </table>
       </div>
 
-      <p className="text-xs text-zinc-400">
+      <p className="text-xs text-zinc-500 dark:text-zinc-400">
         Tax IDs are entered on each contact and shown here with only the last four digits; the CSV
         export has them in full. Counts money that left a cash or bank account for a transaction line naming the contact —
         including payments on bills, but not unpaid bills and not anything paid by credit card (the

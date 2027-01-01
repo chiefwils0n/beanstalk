@@ -15,7 +15,7 @@ export function ledgerHref(accountId: string, drill?: DrillRange, includeSub = f
   return `/reports/general-ledger?${params.toString()}`;
 }
 
-const DRILL_LINK = "hover:text-emerald-600 hover:underline dark:hover:text-emerald-400";
+const DRILL_LINK = "hover:text-emerald-700 hover:underline dark:hover:text-emerald-400";
 
 export function ReportTreeRows({
   nodes,
@@ -72,7 +72,7 @@ function ReportTreeRow({
       <tr>
         <td className="td" style={{ paddingLeft: `${0.75 + depth * 1.25}rem` }}>
           {node.account.code && (
-            <span className="mr-2 font-mono text-xs text-zinc-400">{node.account.code}</span>
+            <span className="mr-2 font-mono text-xs text-zinc-500 dark:text-zinc-400">{node.account.code}</span>
           )}
           {drillAmount ? (
             <span className={hasChildren ? "font-medium" : ""}>{node.account.name}</span>
@@ -96,7 +96,7 @@ function ReportTreeRow({
       {hasChildren && (
         <tr className="total-row">
           <td
-            className="td text-sm font-medium text-zinc-500"
+            className="td text-sm font-medium text-zinc-600 dark:text-zinc-400"
             style={{ paddingLeft: `${0.75 + depth * 1.25}rem` }}
           >
             {drillAmount ? (

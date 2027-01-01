@@ -42,16 +42,16 @@ function TaxGroupRows({ groups, year }: { groups: TaxGroup[]; year: number }) {
           </tr>
           {group.accounts.map(({ account, amount }) => (
             <tr key={account.id}>
-              <td className="td pl-8 text-zinc-500">
+              <td className="td pl-8 text-zinc-500 dark:text-zinc-400">
                 {account.code && <span className="mr-2 font-mono text-xs">{account.code}</span>}
                 <Link
                   href={ledgerHref(account.id, drill)}
-                  className="hover:text-emerald-600 hover:underline dark:hover:text-emerald-400"
+                  className="hover:text-emerald-700 hover:underline dark:hover:text-emerald-400"
                 >
                   {account.name}
                 </Link>
               </td>
-              <td className="td text-right money text-zinc-500">{formatMoney(amount)}</td>
+              <td className="td text-right money text-zinc-500 dark:text-zinc-400">{formatMoney(amount)}</td>
             </tr>
           ))}
         </tbody>
@@ -79,11 +79,11 @@ export default async function TaxSummaryPage({
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
-          <Link href="/reports" className="text-sm text-emerald-600 hover:underline">
+          <Link href="/reports" className="text-sm text-emerald-700 dark:text-emerald-600 hover:underline">
             ← Reports
           </Link>
           <h1 className="page-title mt-1">Tax Summary — {year}</h1>
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
             {business.name}
             {business.taxId && ` · EIN ${business.taxId}`} · sorted by tax{" "}
             {sortBy === "schedule" ? "schedule" : "line"} for your accountant
@@ -153,12 +153,12 @@ export default async function TaxSummaryPage({
 
       <div className="card flex items-center justify-between">
         <span className="font-semibold">Net profit for {year}</span>
-        <span className={`money text-lg font-bold ${report.netProfit < 0 ? "text-red-600 dark:text-red-400" : "text-emerald-600 dark:text-emerald-400"}`}>
+        <span className={`money text-lg font-bold ${report.netProfit < 0 ? "text-red-700 dark:text-red-400" : "text-emerald-800 dark:text-emerald-400"}`}>
           {formatMoney(report.netProfit)}
         </span>
       </div>
 
-      <p className="text-xs text-zinc-400">
+      <p className="text-xs text-zinc-500 dark:text-zinc-400">
         Tax lines come from each account&apos;s &ldquo;tax line&rdquo; field (defaults follow IRS
         Schedule C). This summary is a bookkeeping deliverable for your tax preparer, not tax
         advice.

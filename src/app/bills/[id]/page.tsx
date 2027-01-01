@@ -63,20 +63,20 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
   ];
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex max-w-4xl flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
-          <Link href="/bills" className="text-sm text-emerald-600 hover:underline">
+          <Link href="/bills" className="text-sm text-emerald-700 dark:text-emerald-600 hover:underline">
             ← Bills
           </Link>
           <h1 className="page-title mt-1">
             {bill.vendor.name}
-            {bill.number && <span className="ml-2 text-zinc-400">{bill.number}</span>}
+            {bill.number && <span className="ml-2 text-zinc-500 dark:text-zinc-400">{bill.number}</span>}
             <span className="badge ml-2 bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
               {bill.status.toLowerCase()}
             </span>
           </h1>
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
             Bill dated {formatDate(bill.billDate)} · due{" "}
             <span className={overdue ? "font-medium text-red-600 dark:text-red-400" : ""}>
               {formatDate(bill.dueDate)}
@@ -125,8 +125,8 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
             {bill.items.map((item) => (
               <tr key={item.id}>
                 <td className="td">{item.description}</td>
-                <td className="td text-zinc-500">{item.account.name}</td>
-                <td className="td text-zinc-500">{item.class?.name ?? ""}</td>
+                <td className="td text-zinc-500 dark:text-zinc-400">{item.account.name}</td>
+                <td className="td text-zinc-500 dark:text-zinc-400">{item.class?.name ?? ""}</td>
                 <td className="td text-right money">{formatMoney(item.amount)}</td>
               </tr>
             ))}
@@ -152,7 +152,7 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
             </tr>
           </tfoot>
         </table>
-        {bill.notes && <p className="mt-3 text-sm text-zinc-500">{bill.notes}</p>}
+        {bill.notes && <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">{bill.notes}</p>}
       </div>
 
       {bill.status === "OPEN" && balanceDue > 0 && (
@@ -173,8 +173,8 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
           <table className="w-full">
             <tbody>
               {bill.entries.map((entry) => (
-                <tr key={entry.id} className={entry.status === "VOID" ? "text-zinc-400 line-through" : ""}>
-                  <td className="td whitespace-nowrap text-zinc-500">{formatDate(entry.date)}</td>
+                <tr key={entry.id} className={entry.status === "VOID" ? "text-zinc-500 dark:text-zinc-400 line-through" : ""}>
+                  <td className="td whitespace-nowrap text-zinc-500 dark:text-zinc-400">{formatDate(entry.date)}</td>
                   <td className="td">
                     <Link href={`/transactions/${entry.id}`} className="hover:underline">
                       {entry.memo}

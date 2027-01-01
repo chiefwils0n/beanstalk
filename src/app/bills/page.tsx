@@ -6,7 +6,7 @@ import { formatMoney, formatDate, todayUTC } from "../../lib/money";
 const STATUS_STYLES: Record<string, string> = {
   OPEN: "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300",
   PAID: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
-  VOID: "bg-zinc-200 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-500",
+  VOID: "bg-zinc-200 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400",
 };
 
 export default async function BillsPage() {
@@ -40,7 +40,7 @@ export default async function BillsPage() {
   const ordered = [...open, ...bills.filter((b) => b.status !== "OPEN").reverse()];
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex max-w-4xl flex-col gap-6">
       <div className="flex items-center justify-between">
         <h1 className="page-title">Bills</h1>
         <div className="flex gap-2">
@@ -55,17 +55,17 @@ export default async function BillsPage() {
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="card">
-          <p className="text-sm text-zinc-500">You owe</p>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">You owe</p>
           <p className="money mt-1 text-xl font-semibold">{formatMoney(owed)}</p>
         </div>
         <div className="card">
-          <p className="text-sm text-zinc-500">Overdue</p>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">Overdue</p>
           <p className={`money mt-1 text-xl font-semibold ${overdue > 0 ? "text-red-600 dark:text-red-400" : ""}`}>
             {formatMoney(overdue)}
           </p>
         </div>
         <div className="card">
-          <p className="text-sm text-zinc-500">Open bills</p>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">Open bills</p>
           <p className="mt-1 text-xl font-semibold">{open.length}</p>
         </div>
       </div>
@@ -86,7 +86,7 @@ export default async function BillsPage() {
           <tbody>
             {bills.length === 0 && (
               <tr>
-                <td className="td text-zinc-500" colSpan={7}>
+                <td className="td text-zinc-500 dark:text-zinc-400" colSpan={7}>
                   No bills yet. Enter a bill when it arrives and pay it later — the expense lands on
                   the bill date either way.
                 </td>
@@ -101,9 +101,9 @@ export default async function BillsPage() {
                       {bill.vendor.name}
                     </Link>
                   </td>
-                  <td className="td text-zinc-500">{bill.number ?? ""}</td>
-                  <td className="td whitespace-nowrap text-zinc-500">{formatDate(bill.billDate)}</td>
-                  <td className={`td whitespace-nowrap ${isOverdue ? "font-medium text-red-600 dark:text-red-400" : "text-zinc-500"}`}>
+                  <td className="td text-zinc-500 dark:text-zinc-400">{bill.number ?? ""}</td>
+                  <td className="td whitespace-nowrap text-zinc-500 dark:text-zinc-400">{formatDate(bill.billDate)}</td>
+                  <td className={`td whitespace-nowrap ${isOverdue ? "font-medium text-red-600 dark:text-red-400" : "text-zinc-500 dark:text-zinc-400"}`}>
                     {formatDate(bill.dueDate)}
                     {isOverdue && " (overdue)"}
                   </td>

@@ -8,7 +8,7 @@ import {
   runAllDueRecurring,
 } from "../../../lib/actions";
 import { formatMoney, formatDate, todayUTC } from "../../../lib/money";
-import { FREQUENCY_LABELS, type Frequency } from "../../../lib/types";
+import { scheduleLabel, type Frequency } from "../../../lib/types";
 import { ConfirmButton } from "../../../components/ConfirmButton";
 
 export default async function RecurringPage() {
@@ -26,7 +26,7 @@ export default async function RecurringPage() {
   const dueCount = recurring.filter((r) => r.isActive && r.nextRun <= today && !locked(r.nextRun)).length;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex max-w-4xl flex-col gap-6">
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-bold tracking-tight">Recurring transactions</h2>
         <div className="flex gap-2">
@@ -56,7 +56,7 @@ export default async function RecurringPage() {
           <tbody>
             {recurring.length === 0 && (
               <tr>
-                <td className="td text-zinc-500" colSpan={6}>
+                <td className="td text-zinc-500 dark:text-zinc-400" colSpan={6}>
                   No recurring transactions. Set up rent, subscriptions, loan payments, or any
                   entry that repeats on a schedule.
                 </td>
@@ -82,12 +82,11 @@ export default async function RecurringPage() {
                       </span>
                     )}
                   </td>
-                  <td className="td text-zinc-500">
-                    every {r.interval > 1 ? `${r.interval} ` : ""}
-                    {FREQUENCY_LABELS[r.frequency as Frequency]}
+                  <td className="td text-zinc-500 dark:text-zinc-400">
+                    {scheduleLabel(r.frequency as Frequency, r.interval)}
                     {r.endDate && ` until ${formatDate(r.endDate)}`}
                   </td>
-                  <td className={`td whitespace-nowrap ${due ? "font-medium text-amber-600 dark:text-amber-400" : "text-zinc-500"}`}>
+                  <td className={`td whitespace-nowrap ${due ? "font-medium text-amber-700 dark:text-amber-400" : "text-zinc-500 dark:text-zinc-400"}`}>
                     {formatDate(r.nextRun)}
                     {locked(r.nextRun) ? " (closed period)" : due && " (due)"}
                   </td>

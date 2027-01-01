@@ -78,7 +78,7 @@ export default async function ReconcilePage({
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex max-w-4xl flex-col gap-6">
       <h1 className="page-title">Reconcile</h1>
       <p className="text-sm text-zinc-500 dark:text-zinc-400">
         Match an account against a bank or card statement: enter the statement&apos;s ending

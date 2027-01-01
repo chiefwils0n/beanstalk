@@ -31,10 +31,10 @@ export default async function FixedAssetsSettingsPage({
   const editing = sp.edit ? assets.find((a) => a.id === sp.edit) : undefined;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex max-w-6xl flex-col gap-6">
       <p className="text-sm text-zinc-500 dark:text-zinc-400">
         The asset register behind the{" "}
-        <Link href="/reports/fixed-assets" className="text-emerald-600 hover:underline">
+        <Link href="/reports/fixed-assets" className="text-emerald-700 dark:text-emerald-600 hover:underline">
           Fixed Assets &amp; Depreciation
         </Link>{" "}
         report. Depreciation is calculated straight-line from cost, life and convention; nothing
@@ -43,7 +43,7 @@ export default async function FixedAssetsSettingsPage({
 
       <div className="card overflow-x-auto p-0">
         {assets.length === 0 ? (
-          <p className="p-4 text-sm text-zinc-500">No assets yet — add one below.</p>
+          <p className="p-4 text-sm text-zinc-500 dark:text-zinc-400">No assets yet — add one below.</p>
         ) : (
           <table className="w-full">
             <thead>
@@ -64,14 +64,14 @@ export default async function FixedAssetsSettingsPage({
                 <tr key={a.id} className={editing?.id === a.id ? "bg-emerald-50 dark:bg-emerald-950/30" : ""}>
                   <td className="td">
                     {a.name}
-                    {a.notes && <div className="text-xs text-zinc-500">{a.notes}</div>}
+                    {a.notes && <div className="text-xs text-zinc-500 dark:text-zinc-400">{a.notes}</div>}
                   </td>
-                  <td className="td text-zinc-500">{a.class?.name ?? "—"}</td>
-                  <td className="td text-zinc-500">{ASSET_CATEGORY_LABELS[a.category as AssetCategory] ?? a.category}</td>
+                  <td className="td text-zinc-500 dark:text-zinc-400">{a.class?.name ?? "—"}</td>
+                  <td className="td text-zinc-500 dark:text-zinc-400">{ASSET_CATEGORY_LABELS[a.category as AssetCategory] ?? a.category}</td>
                   <td className="td whitespace-nowrap">{formatDate(a.placedInService)}</td>
                   <td className="td text-right money">{formatMoney(a.cost)}</td>
                   <td className="td text-right whitespace-nowrap">{a.lifeYears > 0 ? `${a.lifeYears} yr` : "—"}</td>
-                  <td className="td text-zinc-500">
+                  <td className="td text-zinc-500 dark:text-zinc-400">
                     {a.lifeYears > 0 ? (ASSET_CONVENTION_LABELS[a.convention as AssetConvention] ?? a.convention) : "—"}
                   </td>
                   <td className="td whitespace-nowrap">{a.disposedAt ? formatDate(a.disposedAt) : "—"}</td>

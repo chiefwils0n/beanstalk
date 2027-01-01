@@ -37,7 +37,7 @@ export default async function PartnersPage() {
   const total = partners.reduce((s, p) => s + p.ownershipPct, 0);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex max-w-4xl flex-col gap-6">
       <p className="text-sm text-zinc-500 dark:text-zinc-400">
         Partners (or members, or shareholders) and their ownership percentages drive the Partner
         Capital report. Link a partner to a contact and any equity line tagged with that contact
@@ -47,7 +47,7 @@ export default async function PartnersPage() {
 
       <div className="card">
         {partners.length === 0 ? (
-          <p className="text-sm text-zinc-500">No partners yet — add one below.</p>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">No partners yet — add one below.</p>
         ) : (
           <table className="w-full">
             <thead>
@@ -101,7 +101,7 @@ export default async function PartnersPage() {
               ))}
               <tr className="total-row">
                 <td className="td font-bold">Total</td>
-                <td className={`td font-bold ${Math.abs(total - 100) > 0.001 ? "text-amber-600 dark:text-amber-400" : ""}`}>
+                <td className={`td font-bold ${Math.abs(total - 100) > 0.001 ? "text-amber-700 dark:text-amber-400" : ""}`}>
                   {total}%{Math.abs(total - 100) > 0.001 && " — should add up to 100%"}
                 </td>
                 <td className="td" colSpan={2} />

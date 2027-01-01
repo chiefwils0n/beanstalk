@@ -83,7 +83,7 @@ export function BillForm({
         <div>
           <label className="label">Vendor</label>
           {edit ? (
-            <p className="input bg-zinc-50 text-zinc-500 dark:bg-zinc-900">{edit.vendorName}</p>
+            <p className="input bg-zinc-50 text-zinc-500 dark:text-zinc-400 dark:bg-zinc-900">{edit.vendorName}</p>
           ) : (
             <select className="input" value={vendorId} onChange={(e) => setVendorId(e.target.value)}>
               {vendors.map((v) => (
@@ -186,7 +186,7 @@ export function BillForm({
                 {items.length > 1 && (
                   <button
                     type="button"
-                    className="text-zinc-400 hover:text-red-500"
+                    className="text-zinc-500 dark:text-zinc-400 hover:text-red-500"
                     aria-label="Remove line"
                     onClick={() => setItems((prev) => prev.filter((_, idx) => idx !== i))}
                   >
@@ -220,7 +220,7 @@ export function BillForm({
         <button className="btn btn-primary" disabled={pending} onClick={submit}>
           {pending ? "Saving…" : edit ? "Save changes" : "Save bill"}
         </button>
-        <span className="text-sm text-zinc-500">
+        <span className="text-sm text-zinc-500 dark:text-zinc-400">
           {edit
             ? "Rewrites this bill's ledger entry. Payments already recorded are not changed."
             : "Posts the expense to Accounts Payable on the bill date."}

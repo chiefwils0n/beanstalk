@@ -19,11 +19,11 @@ export default async function TaxPacketPage({
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
-          <Link href="/reports" className="text-sm text-emerald-600 hover:underline">
+          <Link href="/reports" className="text-sm text-emerald-700 dark:text-emerald-600 hover:underline">
             ← Reports
           </Link>
           <h1 className="page-title mt-1">Year-End Tax Packet — {year}</h1>
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
             {business.name} · {reports.length} reports for {year} as CSV files in one ZIP
           </p>
         </div>
@@ -59,11 +59,11 @@ export default async function TaxPacketPage({
             {reports.map((report) => (
               <tr key={report.file}>
                 <td className="td">
-                  <Link href={report.page} className="hover:text-emerald-600 hover:underline dark:hover:text-emerald-400">
+                  <Link href={report.page} className="hover:text-emerald-700 hover:underline dark:hover:text-emerald-400">
                     {report.title}
                   </Link>
                 </td>
-                <td className="td font-mono text-xs text-zinc-500">{report.file}.csv</td>
+                <td className="td font-mono text-xs text-zinc-500 dark:text-zinc-400">{report.file}.csv</td>
                 <td className="td text-right">
                   <a className="btn btn-sm" href={`/api/export?${report.query}`}>
                     CSV
@@ -75,9 +75,9 @@ export default async function TaxPacketPage({
         </table>
       </div>
 
-      <p className="text-xs text-zinc-400">
+      <p className="text-xs text-zinc-500 dark:text-zinc-400">
         Run the{" "}
-        <Link href={`/reports/tax-readiness?year=${year}`} className="text-emerald-600 hover:underline">
+        <Link href={`/reports/tax-readiness?year=${year}`} className="text-emerald-700 dark:text-emerald-600 hover:underline">
           Tax Readiness Check
         </Link>{" "}
         first — the packet exports the books as they are.

@@ -3,6 +3,7 @@ import { requireBusiness } from "../../../lib/business";
 import { ensureDefaultContactTypes } from "../../../lib/contacts";
 import { createContactType, updateContactType, deleteContactType } from "../../../lib/actions";
 import { ConfirmButton } from "../../../components/ConfirmButton";
+import { tint } from "../../../lib/tint";
 
 export default async function ContactTypesPage() {
   const business = await requireBusiness();
@@ -14,7 +15,7 @@ export default async function ContactTypesPage() {
   });
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex max-w-4xl flex-col gap-6">
       <p className="text-sm text-zinc-500 dark:text-zinc-400">
         Categorize your contacts however your business works — Customer, Vendor, Tenant, Lead,
         Property Manager… Types drive the tabs and grouping on the Contacts page and in the
@@ -38,8 +39,8 @@ export default async function ContactTypesPage() {
                   <form action={updateContactType} className="flex items-center gap-2" id={`ct-${type.id}`}>
                     <input type="hidden" name="id" value={type.id} />
                     <span
-                      className="badge text-white"
-                      style={{ backgroundColor: type.color }}
+                      className="badge badge-tint"
+                      style={tint(type.color)}
                     >
                       {type.name.toLowerCase()}
                     </span>

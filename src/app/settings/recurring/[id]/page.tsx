@@ -28,7 +28,7 @@ export default async function EditRecurringPage({ params }: { params: Promise<{ 
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <Link href="/settings/recurring" className="text-sm text-emerald-600 hover:underline">
+        <Link href="/settings/recurring" className="text-sm text-emerald-700 dark:text-emerald-600 hover:underline">
           ← Recurring
         </Link>
         <h2 className="mt-1 text-xl font-bold tracking-tight">

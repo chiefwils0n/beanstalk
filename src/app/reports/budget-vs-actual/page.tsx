@@ -12,8 +12,8 @@ function Cells({ row, bold = false }: { row: BudgetRow; bold?: boolean }) {
     row.variance === 0 || row.budget === 0
       ? ""
       : row.favorable
-        ? "text-emerald-600 dark:text-emerald-400"
-        : "text-red-600 dark:text-red-400";
+        ? "text-emerald-700 dark:text-emerald-400"
+        : "text-red-700 dark:text-red-400";
   return (
     <>
       <td className={`td text-right money ${weight}`}>{formatMoney(row.actual)}</td>
@@ -43,10 +43,10 @@ export default async function BudgetVsActualPage({
     list.map((row) => (
       <tr key={row.account.id}>
         <td className="td pl-8">
-          {row.account.code && <span className="mr-2 font-mono text-xs text-zinc-400">{row.account.code}</span>}
+          {row.account.code && <span className="mr-2 font-mono text-xs text-zinc-500 dark:text-zinc-400">{row.account.code}</span>}
           <Link
             href={ledgerHref(row.account.id, drill)}
-            className="hover:text-emerald-600 hover:underline dark:hover:text-emerald-400"
+            className="hover:text-emerald-700 hover:underline dark:hover:text-emerald-400"
           >
             {row.account.name}
           </Link>
@@ -59,11 +59,11 @@ export default async function BudgetVsActualPage({
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
-          <Link href="/reports" className="text-sm text-emerald-600 hover:underline">
+          <Link href="/reports" className="text-sm text-emerald-700 dark:text-emerald-600 hover:underline">
             ← Reports
           </Link>
           <h1 className="page-title mt-1">Budget vs. Actual</h1>
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
             {business.name}
             {report && ` · ${formatDate(report.from)} – ${formatDate(report.to)}`}
           </p>
@@ -94,7 +94,7 @@ export default async function BudgetVsActualPage({
       </form>
 
       {!report ? (
-        <p className="text-sm text-red-600 dark:text-red-400">The &ldquo;from&rdquo; month is after the &ldquo;to&rdquo; month.</p>
+        <p className="text-sm text-red-700 dark:text-red-400">The &ldquo;from&rdquo; month is after the &ldquo;to&rdquo; month.</p>
       ) : (
         <>
           {!report.hasBudget && (
@@ -137,7 +137,7 @@ export default async function BudgetVsActualPage({
               </tbody>
             </table>
           </div>
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
             &ldquo;Over / (under)&rdquo; is actual minus budget. Green is good news — income at or above
             budget, expenses at or below — and red is the opposite. Accounts with neither a budget
             nor activity are left out.

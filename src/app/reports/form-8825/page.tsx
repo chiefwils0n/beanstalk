@@ -13,11 +13,11 @@ import {
 import { ReportSectionHeader } from "../../../components/ReportSection";
 import { ledgerHref, type DrillRange } from "../../../components/ReportTree";
 
-const DRILL_LINK = "hover:text-emerald-600 hover:underline dark:hover:text-emerald-400";
+const DRILL_LINK = "hover:text-emerald-700 hover:underline dark:hover:text-emerald-400";
 
 /** Line-number cell: the form's line, or blank for rows that aren't a form line. */
 function LineNo({ line }: { line?: string }) {
-  return <td className="td w-12 font-mono text-xs text-zinc-500 whitespace-nowrap">{line ?? ""}</td>;
+  return <td className="td w-12 font-mono text-xs text-zinc-600 dark:text-zinc-400 whitespace-nowrap">{line ?? ""}</td>;
 }
 
 function Amounts({
@@ -61,14 +61,14 @@ function AccountRows({
       {rows.map(({ account, values, total }) => (
         <tr key={account.id}>
           <LineNo />
-          <td className="td pl-8 text-zinc-500">
+          <td className="td pl-8 text-zinc-500 dark:text-zinc-400">
             {account.code && <span className="mr-2 font-mono text-xs">{account.code}</span>}
             <Link href={ledgerHref(account.id, drill)} className={DRILL_LINK}>
               {account.name}
             </Link>
           </td>
           {columns.map((col) => (
-            <td key={col.key} className="td text-right money text-zinc-500 whitespace-nowrap">
+            <td key={col.key} className="td text-right money text-zinc-500 dark:text-zinc-400 whitespace-nowrap">
               {values[col.key] === 0 ? (
                 ""
               ) : (
@@ -82,7 +82,7 @@ function AccountRows({
               )}
             </td>
           ))}
-          <td className="td text-right money text-zinc-500 whitespace-nowrap">{formatMoney(total)}</td>
+          <td className="td text-right money text-zinc-500 dark:text-zinc-400 whitespace-nowrap">{formatMoney(total)}</td>
         </tr>
       ))}
     </>
@@ -105,7 +105,7 @@ function TotalRow({
   net?: boolean;
 }) {
   const tone = (value: number) =>
-    net ? (value < 0 ? "text-red-600 dark:text-red-400" : "text-emerald-600 dark:text-emerald-400") : "";
+    net ? (value < 0 ? "text-red-700 dark:text-red-400" : "text-emerald-800 dark:text-emerald-400") : "";
   return (
     <tr className={net ? "grand-total-row" : "total-row"}>
       <LineNo line={line} />
@@ -140,11 +140,11 @@ export default async function Form8825Page({
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
-          <Link href="/reports" className="text-sm text-emerald-600 hover:underline">
+          <Link href="/reports" className="text-sm text-emerald-700 dark:text-emerald-600 hover:underline">
             ← Reports
           </Link>
           <h1 className="page-title mt-1">Form 8825 View — {year}</h1>
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
             {business.name}
             {business.taxId && ` · EIN ${business.taxId}`} · rental real estate income and expenses,
             one column per class
@@ -170,7 +170,7 @@ export default async function Form8825Page({
       </form>
 
       {columns.length === 0 ? (
-        <div className="card text-sm text-zinc-500">No income or expense activity in {year}.</div>
+        <div className="card text-sm text-zinc-500 dark:text-zinc-400">No income or expense activity in {year}.</div>
       ) : (
         <div className="card overflow-x-auto p-0">
           <table className="w-full">
@@ -190,7 +190,7 @@ export default async function Form8825Page({
               <ReportSectionHeader label="Rental real estate income" tone="income" colSpan={totalCols} />
               {report.incomeLines.map((l) => (
                 <Fragment key={l.line}>
-                  <tr className={l.total === 0 && l.accounts.length === 0 ? "text-zinc-400" : ""}>
+                  <tr className={l.total === 0 && l.accounts.length === 0 ? "text-zinc-500 dark:text-zinc-400" : ""}>
                     <LineNo line={l.line} />
                     <td className="td font-medium">{l.label}</td>
                     <Amounts values={l.values} total={l.total} columns={columns} className="font-medium" />
@@ -209,7 +209,7 @@ export default async function Form8825Page({
               <ReportSectionHeader label="Rental real estate expenses" tone="expense" gap colSpan={totalCols} />
               {report.expenseLines.map((l) => (
                 <Fragment key={l.line}>
-                  <tr className={l.total === 0 && l.accounts.length === 0 ? "text-zinc-400" : ""}>
+                  <tr className={l.total === 0 && l.accounts.length === 0 ? "text-zinc-500 dark:text-zinc-400" : ""}>
                     <LineNo line={l.line} />
                     <td className="td font-medium">{l.label}</td>
                     <Amounts values={l.values} total={l.total} columns={columns} className="font-medium" />
@@ -246,7 +246,7 @@ export default async function Form8825Page({
                           <LineNo />
                           <td className="td font-medium">
                             {g.taxLine}
-                            <span className="ml-2 text-xs font-normal text-zinc-500">{kind}</span>
+                            <span className="ml-2 text-xs font-normal text-zinc-500 dark:text-zinc-400">{kind}</span>
                           </td>
                           <Amounts values={g.values} total={g.total} columns={columns} className="font-medium" />
                         </tr>
@@ -277,7 +277,7 @@ export default async function Form8825Page({
         </div>
       )}
 
-      <p className="text-xs text-zinc-400">
+      <p className="text-xs text-zinc-500 dark:text-zinc-400">
         Line numbers follow Form 8825 ({FORM_8825_REVISION}); the Total column of lines 2c and 18
         is what goes on lines 20a and 20b. An account lands on a line through its &ldquo;tax
         line&rdquo; field: a Schedule E label is translated to the matching 8825 line, or label it

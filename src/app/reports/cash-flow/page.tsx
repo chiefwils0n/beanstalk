@@ -14,10 +14,10 @@ function Rows({ rows, drill }: { rows: CashFlowRow[]; drill: { from?: string; to
       {rows.map((row) => (
         <tr key={row.accountId}>
           <td className="td pl-8">
-            {row.code && <span className="mr-2 font-mono text-xs text-zinc-400">{row.code}</span>}
+            {row.code && <span className="mr-2 font-mono text-xs text-zinc-500 dark:text-zinc-400">{row.code}</span>}
             <Link
               href={ledgerHref(row.accountId, drill)}
-              className="hover:text-emerald-600 hover:underline dark:hover:text-emerald-400"
+              className="hover:text-emerald-700 hover:underline dark:hover:text-emerald-400"
             >
               {row.name}
             </Link>
@@ -64,11 +64,11 @@ export default async function CashFlowPage({
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
-          <Link href="/reports" className="text-sm text-emerald-600 hover:underline">
+          <Link href="/reports" className="text-sm text-emerald-700 dark:text-emerald-600 hover:underline">
             ← Reports
           </Link>
           <h1 className="page-title mt-1">Cash Flow Statement</h1>
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
             {business.name} · {from ? `${formatDate(from)} – ` : "through "}
             {formatDate(to)}
           </p>
@@ -108,7 +108,7 @@ export default async function CashFlowPage({
               <td className="td pl-8">
                 <Link
                   href={`/reports/profit-loss?${from ? `from=${toDateInput(from)}&` : ""}to=${toDateInput(to)}`}
-                  className="hover:text-emerald-600 hover:underline dark:hover:text-emerald-400"
+                  className="hover:text-emerald-700 hover:underline dark:hover:text-emerald-400"
                 >
                   Net income
                 </Link>
@@ -131,7 +131,7 @@ export default async function CashFlowPage({
             </tr>
             <tr>
               <td className="td font-semibold">Net change in cash</td>
-              <td className={`td text-right money font-semibold ${report.netChange < 0 ? "text-red-600 dark:text-red-400" : "text-emerald-600 dark:text-emerald-400"}`}>
+              <td className={`td text-right money font-semibold ${report.netChange < 0 ? "text-red-700 dark:text-red-400" : "text-emerald-700 dark:text-emerald-400"}`}>
                 {formatMoney(report.netChange)}
               </td>
             </tr>
@@ -148,13 +148,13 @@ export default async function CashFlowPage({
       </div>
 
       {report.unexplained !== 0 && (
-        <p className="text-sm text-red-600 dark:text-red-400">
+        <p className="text-sm text-red-700 dark:text-red-400">
           ⚠ The sections are off by {formatMoney(report.unexplained)} from the actual change in cash.
           Check for one-sided entries created outside Beanstalk.
         </p>
       )}
 
-      <p className="text-xs text-zinc-400">
+      <p className="text-xs text-zinc-500 dark:text-zinc-400">
         Cash accounts:{" "}
         {report.cashAccounts.length > 0 ? report.cashAccounts.map((a) => a.name).join(", ") : "none"}. Other
         accounts are sorted into operating, investing or financing from their type and name — loans

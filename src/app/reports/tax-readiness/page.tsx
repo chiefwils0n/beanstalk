@@ -35,11 +35,11 @@ export default async function TaxReadinessPage({
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <Link href="/reports" className="text-sm text-emerald-600 hover:underline">
+        <Link href="/reports" className="text-sm text-emerald-700 dark:text-emerald-600 hover:underline">
           ← Reports
         </Link>
         <h1 className="page-title mt-1">Tax Readiness Check — {year}</h1>
-        <p className="text-sm text-zinc-500">
+        <p className="text-sm text-zinc-500 dark:text-zinc-400">
           {business.name} ·{" "}
           {toReview === 0 ? "nothing to review" : `${toReview} of ${checks.length} checks need review`}
         </p>
@@ -64,7 +64,7 @@ export default async function TaxReadinessPage({
           <div className="flex items-start justify-between gap-4 p-4">
             <div>
               <h2 className="font-semibold">{check.title}</h2>
-              <p className="text-sm text-zinc-500">{check.summary}</p>
+              <p className="text-sm text-zinc-500 dark:text-zinc-400">{check.summary}</p>
             </div>
             <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${BADGES[check.status].className}`}>
               {BADGES[check.status].text}
@@ -79,14 +79,14 @@ export default async function TaxReadinessPage({
                     <tr key={row.label}>
                       <td className="td">
                         {href ? (
-                          <Link href={href} className="hover:text-emerald-600 hover:underline dark:hover:text-emerald-400">
+                          <Link href={href} className="hover:text-emerald-700 hover:underline dark:hover:text-emerald-400">
                             {row.label}
                           </Link>
                         ) : (
                           row.label
                         )}
                       </td>
-                      <td className="td text-sm text-zinc-500">{row.detail ?? ""}</td>
+                      <td className="td text-sm text-zinc-500 dark:text-zinc-400">{row.detail ?? ""}</td>
                       <td className="td text-right money whitespace-nowrap">
                         {row.amount === undefined ? "" : formatMoney(row.amount)}
                       </td>
@@ -99,7 +99,7 @@ export default async function TaxReadinessPage({
         </div>
       ))}
 
-      <p className="text-xs text-zinc-400">
+      <p className="text-xs text-zinc-500 dark:text-zinc-400">
         These checks look for gaps in the bookkeeping data behind the tax reports. They don&apos;t
         check the tax treatment of any item — that is for you and your tax preparer.
       </p>

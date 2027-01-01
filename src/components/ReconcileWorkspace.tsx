@@ -70,7 +70,7 @@ export function ReconcileWorkspace({
       router.refresh();
     });
 
-  if (done) return <div className="card text-emerald-600 dark:text-emerald-400">✓ Reconciled!</div>;
+  if (done) return <div className="card text-emerald-700 dark:text-emerald-400">✓ Reconciled!</div>;
 
   return (
     <div className="card flex flex-col gap-4">
@@ -83,8 +83,8 @@ export function ReconcileWorkspace({
           <span
             className={
               difference === 0
-                ? "font-bold text-emerald-600 dark:text-emerald-400"
-                : "font-bold text-amber-600 dark:text-amber-400"
+                ? "font-bold text-emerald-700 dark:text-emerald-400"
+                : "font-bold text-amber-700 dark:text-amber-400"
             }
           >
             Difference {formatMoney(difference)}
@@ -113,7 +113,7 @@ export function ReconcileWorkspace({
           <tbody>
             {lines.length === 0 && (
               <tr>
-                <td className="td text-zinc-500" colSpan={4}>
+                <td className="td text-zinc-500 dark:text-zinc-400" colSpan={4}>
                   Nothing to reconcile through this date.
                 </td>
               </tr>
@@ -127,7 +127,7 @@ export function ReconcileWorkspace({
                 <td className="td">
                   <input type="checkbox" checked={checked.has(line.id)} readOnly />
                 </td>
-                <td className="td whitespace-nowrap text-zinc-500">{line.date}</td>
+                <td className="td whitespace-nowrap text-zinc-500 dark:text-zinc-400">{line.date}</td>
                 <td className="td">{line.memo}</td>
                 <td className={`td text-right money ${line.amount < 0 ? "text-red-600 dark:text-red-400" : ""}`}>
                   {formatMoney(line.amount)}

@@ -2,8 +2,9 @@ import { formatMoney, formatDate } from "../lib/money";
 import type { ScheduleRow } from "../lib/loans";
 
 const W = 680;
-const H = 200;
-const PAD = { top: 10, right: 12, bottom: 22, left: 12 };
+const H = 212;
+// The top padding leaves a row for the label, clear of the curve.
+const PAD = { top: 22, right: 12, bottom: 22, left: 12 };
 
 function path(points: [number, number][]): string {
   return points.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join("");
@@ -44,10 +45,10 @@ export function PayoffChart({
       {historyBalances.length > 0 && (
         <line x1={historyEndX} y1={PAD.top} x2={historyEndX} y2={y(0)} className="stroke-zinc-300 dark:stroke-zinc-700" strokeWidth="1" strokeDasharray="2 3" />
       )}
-      <text x={PAD.left} y={PAD.top + 4} className="fill-zinc-500 text-[11px]">{formatMoney(principal)}</text>
-      <text x={PAD.left} y={H - 6} className="fill-zinc-500 text-[11px]">today’s schedule (solid) vs original (dashed)</text>
+      <text x={PAD.left} y={PAD.top - 8} className="fill-zinc-500 text-[11px] dark:fill-zinc-400">{formatMoney(principal)}</text>
+      <text x={PAD.left} y={H - 6} className="fill-zinc-500 text-[11px] dark:fill-zinc-400">today’s schedule (solid) vs original (dashed)</text>
       {payoff && (
-        <text x={W - PAD.right} y={H - 6} textAnchor="end" className="fill-emerald-600 text-[11px] dark:fill-emerald-400">
+        <text x={W - PAD.right} y={H - 6} textAnchor="end" className="fill-emerald-700 text-[11px] dark:fill-emerald-400">
           paid off {formatDate(payoff)}
         </text>
       )}
@@ -84,9 +85,9 @@ export function SplitChart({ projected }: { projected: ScheduleRow[] }) {
       <path d={interestArea} className="fill-amber-400/40 dark:fill-amber-500/30" />
       <path d={totalArea} className="fill-emerald-500/40 dark:fill-emerald-500/30" />
       <line x1={PAD.left} y1={y(0)} x2={W - PAD.right} y2={y(0)} className="stroke-zinc-300 dark:stroke-zinc-700" strokeWidth="1" />
-      <text x={PAD.left} y={PAD.top + 4} className="fill-zinc-500 text-[11px]">{formatMoney(maxY)} / payment</text>
-      <text x={PAD.left} y={H - 6} className="fill-amber-600 text-[11px] dark:fill-amber-400">■ interest</text>
-      <text x={PAD.left + 70} y={H - 6} className="fill-emerald-600 text-[11px] dark:fill-emerald-400">■ principal</text>
+      <text x={PAD.left} y={PAD.top - 8} className="fill-zinc-500 text-[11px] dark:fill-zinc-400">{formatMoney(maxY)} / payment</text>
+      <text x={PAD.left} y={H - 6} className="fill-amber-700 text-[11px] dark:fill-amber-400">■ interest</text>
+      <text x={PAD.left + 70} y={H - 6} className="fill-emerald-700 text-[11px] dark:fill-emerald-400">■ principal</text>
     </svg>
   );
 }

@@ -421,12 +421,12 @@ export function ImportForm({
               Reverse money in / out (for card exports that list charges as positive)
             </label>
             {mappingIncomplete && (
-              <p className="text-sm text-amber-600 dark:text-amber-400">
+              <p className="text-sm text-amber-700 dark:text-amber-400">
                 Choose the date and amount columns to read this file.
               </p>
             )}
             {!mappingIncomplete && errors.length > 0 && (
-              <div className="text-sm text-amber-600 dark:text-amber-400">
+              <div className="text-sm text-amber-700 dark:text-amber-400">
                 {`${errors.length} ${errors.length === 1 ? "row" : "rows"} can't be read and will be left out:`}
                 <ul className="mt-1 list-disc pl-5 text-xs">
                   {errors.slice(0, 5).map((e) => (
@@ -555,7 +555,7 @@ export function ImportForm({
                             onChange={(e) => setEdit(row.line, { include: e.target.checked })}
                           />
                         </td>
-                        <td className="td whitespace-nowrap text-zinc-500">
+                        <td className="td whitespace-nowrap text-zinc-500 dark:text-zinc-400">
                           {formatDate(parseDate(row.date))}
                         </td>
                         <td className="td">
@@ -570,7 +570,7 @@ export function ImportForm({
                             memo
                           )}
                           {row.reference && (
-                            <span className="ml-2 text-xs text-zinc-400">#{row.reference}</span>
+                            <span className="ml-2 text-xs text-zinc-500 dark:text-zinc-400">#{row.reference}</span>
                           )}
                         </td>
                         <td className="td money text-right text-emerald-700 dark:text-emerald-400">
@@ -609,7 +609,7 @@ export function ImportForm({
                             </div>
                           )}
                           {include && !splits && rule && (
-                            <p className="mt-1 text-xs text-zinc-400">Rule: contains “{rule}”</p>
+                            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">Rule: contains “{rule}”</p>
                           )}
                           {include && loan && (
                             <p className="mt-1 text-xs text-emerald-700 dark:text-emerald-400">
@@ -686,8 +686,8 @@ export function ImportForm({
                                 <span
                                   className={
                                     remaining === 0
-                                      ? "text-zinc-400"
-                                      : "text-amber-600 dark:text-amber-400"
+                                      ? "text-zinc-500 dark:text-zinc-400"
+                                      : "text-amber-700 dark:text-amber-400"
                                   }
                                 >
                                   {remaining === 0
@@ -754,7 +754,7 @@ export function ImportForm({
                 <p className="text-sm text-zinc-500 dark:text-zinc-400">
                   {included.length} of {rows.length} selected · in {formatMoney(moneyIn)} · out{" "}
                   {formatMoney(moneyOut)}
-                  {blocker && <span className="ml-2 text-amber-600 dark:text-amber-400">{blocker}</span>}
+                  {blocker && <span className="ml-2 text-amber-700 dark:text-amber-400">{blocker}</span>}
                 </p>
                 <button
                   type="button"

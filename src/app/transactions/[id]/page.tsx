@@ -37,7 +37,7 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
-          <Link href="/transactions" className="text-sm text-emerald-600 hover:underline">
+          <Link href="/transactions" className="text-sm text-emerald-700 dark:text-emerald-600 hover:underline">
             ← Transactions
           </Link>
           <h1 className="page-title mt-1">
@@ -48,7 +48,7 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
               </span>
             )}
           </h1>
-          <p className="text-sm text-zinc-500">Posted {formatDate(entry.date)}</p>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">Posted {formatDate(entry.date)}</p>
         </div>
         <div className="flex items-center gap-2">
           {lockDate && <ClosedPeriodNote lockDate={lockDate} />}
@@ -77,9 +77,9 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
               const href = doc.storage === "local" ? `/api/documents/${doc.id}` : doc.webViewLink;
               return (
                 <li key={doc.id}>
-                  📎{" "}
+                  <span className="mr-1.5">📎</span>
                   {href ? (
-                    <a href={href} target="_blank" rel="noreferrer" className="text-emerald-600 hover:underline">
+                    <a href={href} target="_blank" rel="noreferrer" className="text-emerald-700 dark:text-emerald-600 hover:underline">
                       {doc.name}
                     </a>
                   ) : (

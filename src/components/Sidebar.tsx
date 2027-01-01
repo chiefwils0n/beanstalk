@@ -38,7 +38,7 @@ export async function Sidebar() {
       initialCollapsed={collapsed}
       logo={
         <Link href="/" className="rail-item flex items-center gap-2 px-1 text-lg font-bold">
-          <span className="text-emerald-600">🌱</span>
+          <span className="text-emerald-700 dark:text-emerald-600">🌱</span>
           <span className={WHEN_OPEN}>Beanstalk</span>
           <span className="rail-only rail-label" aria-hidden>
             Dashboard

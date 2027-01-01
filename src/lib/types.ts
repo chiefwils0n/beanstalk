@@ -36,6 +36,14 @@ export const FREQUENCY_LABELS: Record<Frequency, string> = {
   YEARLY: "year(s)",
 };
 
+const FREQUENCY_UNITS: Record<Frequency, string> = { DAILY: "day", WEEKLY: "week", MONTHLY: "month", YEARLY: "year" };
+
+/** "every month", "every 3 months" */
+export function scheduleLabel(frequency: Frequency, interval: number): string {
+  const unit = FREQUENCY_UNITS[frequency];
+  return interval === 1 ? `every ${unit}` : `every ${interval} ${unit}s`;
+}
+
 export const DOCUMENT_CATEGORIES = ["RECEIPT", "CONTRACT", "INVOICE", "STATEMENT", "OTHER"] as const;
 
 export const INVOICE_STATUSES = ["DRAFT", "SENT", "PAID", "VOID"] as const;

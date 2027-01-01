@@ -33,11 +33,11 @@ export function AgeingReport({
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
-          <Link href="/reports" className="text-sm text-emerald-600 hover:underline">
+          <Link href="/reports" className="text-sm text-emerald-700 dark:text-emerald-600 hover:underline">
             ← Reports
           </Link>
           <h1 className="page-title mt-1">{title}</h1>
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
             {businessName} · as of {formatDate(asOf)}
           </p>
         </div>
@@ -68,7 +68,7 @@ export function AgeingReport({
           {report.groups.length === 0 && (
             <tbody>
               <tr>
-                <td className="td text-zinc-500" colSpan={AGEING_BUCKETS.length + 3}>
+                <td className="td text-zinc-500 dark:text-zinc-400" colSpan={AGEING_BUCKETS.length + 3}>
                   {emptyText}
                 </td>
               </tr>
@@ -91,18 +91,18 @@ export function AgeingReport({
               </tr>
               {group.docs.map((doc) => (
                 <tr key={doc.id}>
-                  <td className="td pl-8 text-zinc-500">
-                    <Link href={docHref(doc.id)} className="hover:text-emerald-600 hover:underline dark:hover:text-emerald-400">
+                  <td className="td pl-8 text-zinc-500 dark:text-zinc-400">
+                    <Link href={docHref(doc.id)} className="hover:text-emerald-700 hover:underline dark:hover:text-emerald-400">
                       {doc.label}
                     </Link>{" "}
                     <span className="text-xs">· {formatDate(doc.date)}</span>
                   </td>
-                  <td className="td whitespace-nowrap text-zinc-500">
+                  <td className="td whitespace-nowrap text-zinc-500 dark:text-zinc-400">
                     {formatDate(doc.dueDate)}
                     {doc.daysPastDue > 0 && <span className="text-xs"> · {doc.daysPastDue}d late</span>}
                   </td>
                   {AGEING_BUCKETS.map((bucket) => (
-                    <td key={bucket} className="td text-right money text-zinc-500">
+                    <td key={bucket} className="td text-right money text-zinc-500 dark:text-zinc-400">
                       {doc.bucket === bucket ? formatMoney(doc.open) : ""}
                     </td>
                   ))}
@@ -128,7 +128,7 @@ export function AgeingReport({
           )}
         </table>
       </div>
-      <p className="text-xs text-zinc-400">
+      <p className="text-xs text-zinc-500 dark:text-zinc-400">
         Buckets count days past the due date on the as-of date. Payments dated after the as-of date
         are ignored, so the report shows what was outstanding on that day.
       </p>

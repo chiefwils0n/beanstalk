@@ -18,9 +18,9 @@ export default async function EditBusinessPage({ params }: { params: Promise<{ i
   if (!business) notFound();
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex max-w-4xl flex-col gap-6">
       <div>
-        <Link href="/settings/businesses" className="text-sm text-emerald-600 hover:underline">
+        <Link href="/settings/businesses" className="text-sm text-emerald-700 dark:text-emerald-600 hover:underline">
           ← Businesses
         </Link>
         <h2 className="mt-1 text-xl font-bold tracking-tight">{business.name}</h2>

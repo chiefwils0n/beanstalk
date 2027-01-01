@@ -18,7 +18,7 @@ export default async function ImportRulesPage() {
   const options = flattenAccounts(accounts);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex max-w-4xl flex-col gap-6">
       <p className="text-sm text-zinc-500 dark:text-zinc-400">
         When you{" "}
         <Link href="/transactions/import" className="underline">
@@ -32,7 +32,7 @@ export default async function ImportRulesPage() {
 
       <div className="card">
         {rules.length === 0 ? (
-          <p className="text-sm text-zinc-500">No import rules yet — create one below.</p>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">No import rules yet — create one below.</p>
         ) : (
           <table className="w-full">
             <thead>
@@ -77,7 +77,7 @@ export default async function ImportRulesPage() {
                       ))}
                     </select>
                     {rule.category.isArchived && (
-                      <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
+                      <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
                         This rule is off because its category is archived.
                       </p>
                     )}

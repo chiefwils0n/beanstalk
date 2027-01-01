@@ -61,10 +61,10 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
   ];
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex max-w-4xl flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
-          <Link href="/loans" className="text-sm text-emerald-600 hover:underline">
+          <Link href="/loans" className="text-sm text-emerald-700 dark:text-emerald-600 hover:underline">
             ← Loans
           </Link>
           <h1 className="page-title mt-1">
@@ -75,17 +75,17 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
               </span>
             )}
           </h1>
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
             {loan.lender && `${loan.lender.name} · `}
             {formatMoney(loan.principal)} over {loan.termMonths} months · pays from{" "}
             {loan.paymentAccount.name} · liability {loan.liabilityAccount.name}
           </p>
           {(loan.replaces || loan.replacedBy.length > 0) && (
-            <p className="mt-1 text-sm text-zinc-500">
+            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
               {loan.replaces && (
                 <>
                   Replaces{" "}
-                  <Link href={`/loans/${loan.replaces.id}`} className="text-emerald-600 hover:underline">
+                  <Link href={`/loans/${loan.replaces.id}`} className="text-emerald-700 dark:text-emerald-600 hover:underline">
                     {loan.replaces.name}
                   </Link>
                 </>
@@ -94,7 +94,7 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
               {loan.replacedBy.map((r, i) => (
                 <span key={r.id}>
                   {i === 0 ? "Replaced by " : ", "}
-                  <Link href={`/loans/${r.id}`} className="text-emerald-600 hover:underline">
+                  <Link href={`/loans/${r.id}`} className="text-emerald-700 dark:text-emerald-600 hover:underline">
                     {r.name}
                   </Link>
                 </span>
@@ -224,7 +224,7 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
             <tbody>
               {payments.map((payment, i) => (
                 <tr key={payment.id}>
-                  <td className="td text-zinc-500">{i + 1}</td>
+                  <td className="td text-zinc-500 dark:text-zinc-400">{i + 1}</td>
                   <td className="td whitespace-nowrap">
                     {payment.entryId ? (
                       <Link href={`/transactions/${payment.entryId}`} className="hover:underline">
@@ -236,7 +236,7 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
                   </td>
                   <td className="td text-right money">{formatMoney(payment.principal)}</td>
                   <td className="td text-right money">{formatMoney(payment.interest)}</td>
-                  <td className="td text-right money text-zinc-500">
+                  <td className="td text-right money text-zinc-500 dark:text-zinc-400">
                     {payment.extra ? formatMoney(payment.extra) : ""}
                   </td>
                   <td className="td text-right money">{formatMoney(payment.principal + payment.interest)}</td>
@@ -271,7 +271,7 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
               <tbody>
                 {state.projected.map((row) => (
                   <tr key={row.n}>
-                    <td className="td text-zinc-500">{row.n}</td>
+                    <td className="td text-zinc-500 dark:text-zinc-400">{row.n}</td>
                     <td className="td whitespace-nowrap">{formatDate(row.date)}</td>
                     <td className="td text-right money">{formatMoney(row.payment)}</td>
                     <td className="td text-right money">{formatMoney(row.principal)}</td>

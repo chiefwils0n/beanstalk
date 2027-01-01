@@ -9,6 +9,7 @@ import { flattenContacts, contactWithDescendants } from "../../lib/contacts";
 import { formatMoney, formatDate, parseDate, parseMoney, toDateInput, todayUTC } from "../../lib/money";
 import { resolvePeriod } from "../../lib/periods";
 import { ReportPeriodFields } from "../../components/ReportPeriodFields";
+import { tint } from "../../lib/tint";
 
 export default async function TransactionsPage({
   searchParams,
@@ -262,7 +263,7 @@ export default async function TransactionsPage({
                   <th key={col} className="th">
                     <Link
                       href={sortHref(col)}
-                      className={`flex items-center gap-1 ${justify} hover:text-emerald-600 dark:hover:text-emerald-400 ${active ? "text-emerald-600 dark:text-emerald-400" : ""}`}
+                      className={`flex items-center gap-1 ${justify} hover:text-emerald-700 dark:hover:text-emerald-400 ${active ? "text-emerald-700 dark:text-emerald-400" : ""}`}
                     >
                       {label}
                       <span className={active ? "" : "text-zinc-300 dark:text-zinc-600"}>
@@ -277,28 +278,28 @@ export default async function TransactionsPage({
           <tbody>
             {rows.length === 0 && (
               <tr>
-                <td className="td text-zinc-500" colSpan={5}>
+                <td className="td text-zinc-500 dark:text-zinc-400" colSpan={5}>
                   No transactions found.
                 </td>
               </tr>
             )}
             {rows.map(({ entry, amount, accountsLabel, status }) => (
               <tr key={entry.id} className={entry.status === "VOID" ? "opacity-50" : ""}>
-                <td className="td whitespace-nowrap text-zinc-500">{formatDate(entry.date)}</td>
+                <td className="td whitespace-nowrap text-zinc-500 dark:text-zinc-400">{formatDate(entry.date)}</td>
                 <td className="td">
                   <Link href={`/transactions/${entry.id}`} className="font-medium hover:underline">
                     {entry.memo}
                   </Link>
                   {entry.reference && (
-                    <span className="ml-2 text-xs text-zinc-400">#{entry.reference}</span>
+                    <span className="ml-2 text-xs text-zinc-500 dark:text-zinc-400">#{entry.reference}</span>
                   )}
                   {entry.tags.map(({ tag: t }) => (
-                    <span key={t.id} className="badge ml-1.5 text-white" style={{ backgroundColor: t.color }}>
+                    <span key={t.id} className="badge badge-tint ml-1.5" style={tint(t.color)}>
                       {t.name}
                     </span>
                   ))}
                 </td>
-                <td className="td text-xs text-zinc-500">{accountsLabel}</td>
+                <td className="td text-xs text-zinc-500 dark:text-zinc-400">{accountsLabel}</td>
                 <td className="td text-right money">{formatMoney(amount)}</td>
                 <td className="td text-center">
                   {status === "void" && (

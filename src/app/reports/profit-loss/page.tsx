@@ -43,11 +43,11 @@ export default async function ProfitLossPage({
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
-          <Link href="/reports" className="text-sm text-emerald-600 hover:underline">
+          <Link href="/reports" className="text-sm text-emerald-700 dark:text-emerald-600 hover:underline">
             ← Reports
           </Link>
           <h1 className="page-title mt-1">Profit &amp; Loss</h1>
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
             {business.name}
             {activeClass && ` · class: ${activeClass.name}`}
           </p>
@@ -102,7 +102,7 @@ export default async function ProfitLossPage({
             </tr>
             <tr className="grand-total-row">
               <td className="td text-base font-bold">Net income</td>
-              <td className={`td text-right money text-base font-bold ${report.netIncome < 0 ? "text-red-600 dark:text-red-400" : "text-emerald-600 dark:text-emerald-400"}`}>
+              <td className={`td text-right money text-base font-bold ${report.netIncome < 0 ? "text-red-700 dark:text-red-400" : "text-emerald-800 dark:text-emerald-400"}`}>
                 {formatMoney(report.netIncome)}
               </td>
             </tr>

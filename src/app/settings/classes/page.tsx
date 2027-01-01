@@ -26,7 +26,7 @@ export default async function ClassesPage() {
   });
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex max-w-4xl flex-col gap-6">
       <p className="text-sm text-zinc-500 dark:text-zinc-400">
         Classes label individual transaction lines — departments, locations, product lines —
         for report grouping. Once you create one, a Class column appears on transaction,
@@ -36,7 +36,7 @@ export default async function ClassesPage() {
 
       <div className="card">
         {classes.length === 0 ? (
-          <p className="text-sm text-zinc-500">No classes yet — create one below.</p>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">No classes yet — create one below.</p>
         ) : (
           <table className="w-full">
             <thead>

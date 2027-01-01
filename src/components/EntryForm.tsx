@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createEntry, updateEntry } from "../lib/actions";
 import { parseMoney, formatMoney } from "../lib/money";
 import { DOCUMENT_CATEGORIES } from "../lib/types";
+import { tint } from "../lib/tint";
 
 export type AccountOption = { id: string; label: string; type: string };
 export type TagOption = { id: string; name: string; color: string };
@@ -274,7 +275,7 @@ export function EntryForm({
                 {lines.length > 2 && (
                   <button
                     type="button"
-                    className="text-zinc-400 hover:text-red-500"
+                    className="text-zinc-500 dark:text-zinc-400 hover:text-red-500"
                     onClick={() => setLines((prev) => prev.filter((_, idx) => idx !== i))}
                   >
                     ✕
@@ -315,10 +316,10 @@ export function EntryForm({
                   }
                   className={`badge border ${
                     selected
-                      ? "border-transparent text-white"
+                      ? "badge-tint border-current"
                       : "border-zinc-300 text-zinc-600 dark:border-zinc-700 dark:text-zinc-300"
                   }`}
-                  style={selected ? { backgroundColor: tag.color } : undefined}
+                  style={selected ? tint(tag.color) : undefined}
                 >
                   {tag.name}
                 </button>
@@ -350,7 +351,7 @@ export function EntryForm({
           </select>
         </div>
         {files.length > 0 && (
-          <p className="mt-1 text-xs text-zinc-500">
+          <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
             {files.length} file{files.length > 1 ? "s" : ""} ready: {files.map((f) => f.name).join(", ")}
           </p>
         )}
@@ -361,7 +362,7 @@ export function EntryForm({
           {pending ? "Saving…" : entryId ? "Save changes" : "Post entry"}
         </button>
         {!balanced && totalDebit + totalCredit > 0 && (
-          <span className="text-sm text-amber-600 dark:text-amber-400">
+          <span className="text-sm text-amber-700 dark:text-amber-400">
             Out of balance by {formatMoney(Math.abs(totalDebit - totalCredit))}
           </span>
         )}

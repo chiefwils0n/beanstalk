@@ -105,7 +105,7 @@ export function LoanWhatIf({
               <li>
                 New monthly payment:{" "}
                 <span className="money font-medium">{formatMoney(recast.payment)}</span>{" "}
-                <span className="text-zinc-400">
+                <span className="text-zinc-500 dark:text-zinc-400">
                   (was {formatMoney(payment)}, −{formatMoney(Math.max(payment - recast.payment, 0))}/mo)
                 </span>
               </li>
@@ -118,7 +118,7 @@ export function LoanWhatIf({
         </div>
       )}
       {extra && !valid && (
-        <p className="text-sm text-amber-600 dark:text-amber-400">
+        <p className="text-sm text-amber-700 dark:text-amber-400">
           Enter an amount between $0 and the current balance.
         </p>
       )}

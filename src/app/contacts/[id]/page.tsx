@@ -5,6 +5,7 @@ import { updateContact } from "../../../lib/actions";
 import { formatMoney, formatDate } from "../../../lib/money";
 import { ContactFields } from "../../../components/ContactFields";
 import { openTaxId, taxIdKeyState } from "../../../lib/taxIdCrypto";
+import { tint } from "../../../lib/tint";
 
 export default async function ContactPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -33,23 +34,23 @@ export default async function ContactPage({ params }: { params: Promise<{ id: st
   ]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex max-w-4xl flex-col gap-6">
       <div>
-        <Link href="/contacts" className="text-sm text-emerald-600 hover:underline">
+        <Link href="/contacts" className="text-sm text-emerald-700 dark:text-emerald-600 hover:underline">
           ← Contacts
         </Link>
         <h1 className="page-title mt-1">
           {contact.name}
           {contact.type && (
-            <span className="badge ml-2 text-white" style={{ backgroundColor: contact.type.color }}>
+            <span className="badge badge-tint ml-2" style={tint(contact.type.color)}>
               {contact.type.name.toLowerCase()}
             </span>
           )}
         </h1>
         {contact.parent && (
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
             Nested under{" "}
-            <Link href={`/contacts/${contact.parent.id}`} className="text-emerald-600 hover:underline">
+            <Link href={`/contacts/${contact.parent.id}`} className="text-emerald-700 dark:text-emerald-600 hover:underline">
               {contact.parent.name}
             </Link>
           </p>
@@ -63,7 +64,7 @@ export default async function ContactPage({ params }: { params: Promise<{ id: st
             {contact.children.map((child) => (
               <li key={child.id}>
                 └{" "}
-                <Link href={`/contacts/${child.id}`} className="text-emerald-600 hover:underline">
+                <Link href={`/contacts/${child.id}`} className="text-emerald-700 dark:text-emerald-600 hover:underline">
                   {child.name}
                 </Link>
               </li>
@@ -99,7 +100,7 @@ export default async function ContactPage({ params }: { params: Promise<{ id: st
                       {invoice.number}
                     </Link>
                   </td>
-                  <td className="td text-zinc-500">{formatDate(invoice.issueDate)}</td>
+                  <td className="td text-zinc-500 dark:text-zinc-400">{formatDate(invoice.issueDate)}</td>
                   <td className="td">
                     <span className="badge bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
                       {invoice.status.toLowerCase()}
@@ -116,7 +117,7 @@ export default async function ContactPage({ params }: { params: Promise<{ id: st
       <div className="card">
         <h2 className="mb-3 font-semibold">Ledger activity</h2>
         {lines.length === 0 ? (
-          <p className="text-sm text-zinc-500">No transaction lines linked to this contact.</p>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">No transaction lines linked to this contact.</p>
         ) : (
           <table className="w-full">
             <thead>
@@ -131,7 +132,7 @@ export default async function ContactPage({ params }: { params: Promise<{ id: st
             <tbody>
               {lines.map((line) => (
                 <tr key={line.id}>
-                  <td className="td whitespace-nowrap text-zinc-500">{formatDate(line.entry.date)}</td>
+                  <td className="td whitespace-nowrap text-zinc-500 dark:text-zinc-400">{formatDate(line.entry.date)}</td>
                   <td className="td">{line.account.name}</td>
                   <td className="td">
                     <Link href={`/transactions/${line.entryId}`} className="hover:underline">

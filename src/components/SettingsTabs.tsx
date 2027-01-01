@@ -31,7 +31,7 @@ export function SettingsTabs() {
             className={`-mb-px rounded-t-lg border-b-2 px-3 py-1.5 text-sm font-medium ${
               active
                 ? "border-emerald-500 text-emerald-700 dark:text-emerald-400"
-                : "border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+                : "border-transparent text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
             }`}
           >
             {label}

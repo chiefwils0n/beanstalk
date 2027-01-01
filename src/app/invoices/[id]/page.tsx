@@ -53,10 +53,10 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   });
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex max-w-4xl flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
-          <Link href="/invoices" className="text-sm text-emerald-600 hover:underline">
+          <Link href="/invoices" className="text-sm text-emerald-700 dark:text-emerald-600 hover:underline">
             ← Invoices
           </Link>
           <h1 className="page-title mt-1">
@@ -65,7 +65,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
               {invoice.status.toLowerCase()}
             </span>
           </h1>
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
             {invoice.customer.name} · issued {formatDate(invoice.issueDate)} · due{" "}
             {formatDate(invoice.dueDate)}
           </p>
@@ -110,7 +110,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
             {invoice.items.map((item) => (
               <tr key={item.id}>
                 <td className="td">{item.description}</td>
-                <td className="td text-zinc-500">{item.account.name}</td>
+                <td className="td text-zinc-500 dark:text-zinc-400">{item.account.name}</td>
                 <td className="td text-right">{item.quantity}</td>
                 <td className="td text-right money">{formatMoney(item.unitPrice)}</td>
                 <td className="td text-right money">{formatMoney(item.amount)}</td>
@@ -138,7 +138,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
             </tr>
           </tfoot>
         </table>
-        {invoice.notes && <p className="mt-3 text-sm text-zinc-500">{invoice.notes}</p>}
+        {invoice.notes && <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">{invoice.notes}</p>}
       </div>
 
       {invoice.status === "SENT" && balanceDue > 0 && (
@@ -162,7 +162,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
             <tbody>
               {invoice.entries.map((entry) => (
                 <tr key={entry.id}>
-                  <td className="td whitespace-nowrap text-zinc-500">{formatDate(entry.date)}</td>
+                  <td className="td whitespace-nowrap text-zinc-500 dark:text-zinc-400">{formatDate(entry.date)}</td>
                   <td className="td">
                     <Link href={`/transactions/${entry.id}`} className="hover:underline">
                       {entry.memo}
@@ -186,9 +186,9 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
               const href = doc.storage === "local" ? `/api/documents/${doc.id}` : doc.webViewLink;
               return (
                 <li key={doc.id}>
-                  📎{" "}
+                  <span className="mr-1.5">📎</span>
                   {href ? (
-                    <a href={href} target="_blank" rel="noreferrer" className="text-emerald-600 hover:underline">
+                    <a href={href} target="_blank" rel="noreferrer" className="text-emerald-700 dark:text-emerald-600 hover:underline">
                       {doc.name}
                     </a>
                   ) : (

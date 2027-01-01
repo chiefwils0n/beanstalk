@@ -27,11 +27,11 @@ function LoanCard({ loan, closed }: { loan: LoanWithData; closed?: boolean }) {
             </span>
           )}
         </h2>
-        <span className="text-sm text-zinc-500">
+        <span className="text-sm text-zinc-500 dark:text-zinc-400">
           {loan.annualRate}% · {formatMoney(loan.payment)}/mo
         </span>
       </div>
-      {loan.lender && <p className="text-xs text-zinc-400">{loan.lender.name}</p>}
+      {loan.lender && <p className="text-xs text-zinc-500 dark:text-zinc-400">{loan.lender.name}</p>}
       <div className="mt-3 h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
         <div
           className={`h-full rounded-full ${closed ? "bg-zinc-400" : "bg-emerald-500"}`}
@@ -39,14 +39,14 @@ function LoanCard({ loan, closed }: { loan: LoanWithData; closed?: boolean }) {
         />
       </div>
       <div className="mt-2 flex justify-between text-sm">
-        <span className="text-zinc-500">
+        <span className="text-zinc-500 dark:text-zinc-400">
           {closed
             ? `Closed ${loan.closedAt ? formatDate(loan.closedAt) : ""}`
             : state.isPaidOff
               ? "Paid off 🎉"
               : `Balance ${formatMoney(state.balance)}`}
         </span>
-        <span className="text-zinc-500">
+        <span className="text-zinc-500 dark:text-zinc-400">
           {!closed && state.payoffDate ? `payoff ${formatDate(state.payoffDate)}` : ""}
         </span>
       </div>
@@ -68,7 +68,7 @@ export default async function LoansPage() {
   const closed = loans.filter((l) => l.status === "CLOSED");
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex max-w-4xl flex-col gap-6">
       <div className="flex items-center justify-between">
         <h1 className="page-title">Loans</h1>
         <Link href="/loans/new" className="btn btn-primary">
@@ -77,7 +77,7 @@ export default async function LoansPage() {
       </div>
 
       {loans.length === 0 && (
-        <div className="card text-sm text-zinc-500">
+        <div className="card text-sm text-zinc-500 dark:text-zinc-400">
           Track each loan&apos;s amortization, record monthly principal &amp; interest with one
           click, and see how extra principal changes the payoff.
         </div>
@@ -93,7 +93,7 @@ export default async function LoansPage() {
 
       {closed.length > 0 && (
         <div className="flex flex-col gap-3">
-          <h2 className="text-sm font-semibold tracking-wide text-zinc-500 uppercase">Closed</h2>
+          <h2 className="text-sm font-semibold tracking-wide text-zinc-500 dark:text-zinc-400 uppercase">Closed</h2>
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {closed.map((loan) => (
               <LoanCard key={loan.id} loan={loan} closed />

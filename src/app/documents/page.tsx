@@ -54,7 +54,7 @@ export default async function DocumentsPage() {
           <span className="font-mono">.env</span> (
           <a
             href="https://console.cloud.google.com/apis/credentials"
-            className="text-emerald-600 hover:underline"
+            className="text-emerald-700 dark:text-emerald-600 hover:underline"
             target="_blank"
             rel="noreferrer"
           >
@@ -80,7 +80,8 @@ export default async function DocumentsPage() {
       {configured && auth && (
         <div className="card flex items-center justify-between">
           <p className="text-sm">
-            ✅ Connected to Google Drive{auth.email ? ` as ${auth.email}` : ""}.
+            <span className="mr-1.5">✅</span>
+            Connected to Google Drive{auth.email ? ` as ${auth.email}` : ""}.
           </p>
           <form action={disconnectGoogle}>
             <ConfirmButton message="Disconnect Google Drive? Uploaded files stay in your Drive." className="btn btn-sm">
@@ -120,22 +121,27 @@ export default async function DocumentsPage() {
           <tbody>
             {documents.length === 0 && (
               <tr>
-                <td className="td text-zinc-500" colSpan={5}>
+                <td className="td text-zinc-500 dark:text-zinc-400" colSpan={5}>
                   No documents yet.
                 </td>
               </tr>
             )}
             {documents.map((doc) => (
               <tr key={doc.id}>
-                <td className="td">
+                {/* File names are often one long word; let them break so the Delete button stays in view. */}
+                <td className="td wrap-anywhere">
                   {(() => {
                     const href = doc.storage === "local" ? `/api/documents/${doc.id}` : doc.webViewLink;
                     return href ? (
-                      <a href={href} target="_blank" rel="noreferrer" className="text-emerald-600 hover:underline">
-                        📎 {doc.name}
+                      <a href={href} target="_blank" rel="noreferrer" className="flex text-emerald-700 dark:text-emerald-600 hover:underline">
+                        <span className="mr-1.5">📎</span>
+                        <span className="min-w-0">{doc.name}</span>
                       </a>
                     ) : (
-                      <>📎 {doc.name}</>
+                      <span className="flex">
+                        <span className="mr-1.5">📎</span>
+                        <span className="min-w-0">{doc.name}</span>
+                      </span>
                     );
                   })()}
                 </td>
@@ -144,7 +150,7 @@ export default async function DocumentsPage() {
                     {doc.category.toLowerCase()}
                   </span>
                 </td>
-                <td className="td text-sm text-zinc-500">
+                <td className="td text-sm text-zinc-500 dark:text-zinc-400">
                   {doc.entry && (
                     <Link href={`/transactions/${doc.entry.id}`} className="hover:underline">
                       {doc.entry.memo}
@@ -157,7 +163,7 @@ export default async function DocumentsPage() {
                   )}
                   {!doc.entry && !doc.invoice && "—"}
                 </td>
-                <td className="td whitespace-nowrap text-zinc-500">{formatDate(doc.createdAt)}</td>
+                <td className="td whitespace-nowrap text-zinc-500 dark:text-zinc-400">{formatDate(doc.createdAt)}</td>
                 <td className="td text-right">
                   <form action={deleteDocument}>
                     <input type="hidden" name="id" value={doc.id} />

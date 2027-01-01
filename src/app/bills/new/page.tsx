@@ -35,9 +35,9 @@ export default async function NewBillPage() {
   ];
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex max-w-5xl flex-col gap-6">
       <div>
-        <Link href="/bills" className="text-sm text-emerald-600 hover:underline">
+        <Link href="/bills" className="text-sm text-emerald-700 dark:text-emerald-600 hover:underline">
           ← Bills
         </Link>
         <h1 className="page-title mt-1">New bill</h1>

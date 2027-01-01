@@ -30,9 +30,9 @@ export default async function EditBillPage({ params }: { params: Promise<{ id: s
   ];
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex max-w-5xl flex-col gap-6">
       <div>
-        <Link href={`/bills/${id}`} className="text-sm text-emerald-600 hover:underline">
+        <Link href={`/bills/${id}`} className="text-sm text-emerald-700 dark:text-emerald-600 hover:underline">
           ← Back to bill
         </Link>
         <h1 className="page-title mt-1">Edit bill</h1>

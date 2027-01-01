@@ -245,7 +245,7 @@ export function RecurringForm({
                 {lines.length > 2 && (
                   <button
                     type="button"
-                    className="text-zinc-400 hover:text-red-500"
+                    className="text-zinc-500 dark:text-zinc-400 hover:text-red-500"
                     onClick={() => setLines((prev) => prev.filter((_, idx) => idx !== i))}
                   >
                     ✕
@@ -274,7 +274,7 @@ export function RecurringForm({
           {pending ? "Saving…" : recurringId ? "Save changes" : "Create recurring transaction"}
         </button>
         {!balanced && totalDebit + totalCredit > 0 && (
-          <span className="text-sm text-amber-600 dark:text-amber-400">
+          <span className="text-sm text-amber-700 dark:text-amber-400">
             Out of balance by {formatMoney(Math.abs(totalDebit - totalCredit))}
           </span>
         )}

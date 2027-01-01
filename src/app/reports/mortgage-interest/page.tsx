@@ -4,7 +4,7 @@ import { mortgageInterest } from "../../../lib/accounting";
 import { formatMoney, todayUTC } from "../../../lib/money";
 import { ledgerHref, type DrillRange } from "../../../components/ReportTree";
 
-const DRILL_LINK = "hover:text-emerald-600 hover:underline dark:hover:text-emerald-400";
+const DRILL_LINK = "hover:text-emerald-700 hover:underline dark:hover:text-emerald-400";
 
 export default async function MortgageInterestPage({
   searchParams,
@@ -23,11 +23,11 @@ export default async function MortgageInterestPage({
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
-          <Link href="/reports" className="text-sm text-emerald-600 hover:underline">
+          <Link href="/reports" className="text-sm text-emerald-700 dark:text-emerald-600 hover:underline">
             ← Reports
           </Link>
           <h1 className="page-title mt-1">Mortgage Interest by Property — {year}</h1>
-          <p className="text-sm text-zinc-500">
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
             {business.name} · interest paid on each loan, to tie to the lender&apos;s year-end statement
           </p>
         </div>
@@ -51,9 +51,9 @@ export default async function MortgageInterestPage({
       </form>
 
       {report.loans.length === 0 ? (
-        <div className="card text-sm text-zinc-500">
+        <div className="card text-sm text-zinc-500 dark:text-zinc-400">
           No loans yet. Add one under{" "}
-          <Link href="/loans" className="text-emerald-600 hover:underline">
+          <Link href="/loans" className="text-emerald-700 dark:text-emerald-600 hover:underline">
             Loans
           </Link>
           .
@@ -80,10 +80,10 @@ export default async function MortgageInterestPage({
                       <Link href={`/loans/${loan.id}`} className={DRILL_LINK}>
                         {loan.name}
                       </Link>
-                      {loan.status !== "ACTIVE" && <span className="ml-2 text-xs text-zinc-500">closed</span>}
+                      {loan.status !== "ACTIVE" && <span className="ml-2 text-xs text-zinc-500 dark:text-zinc-400">closed</span>}
                     </td>
-                    <td className="td text-zinc-500">{loan.classes.join(", ") || "—"}</td>
-                    <td className="td text-zinc-500">{loan.lender ?? "—"}</td>
+                    <td className="td text-zinc-500 dark:text-zinc-400">{loan.classes.join(", ") || "—"}</td>
+                    <td className="td text-zinc-500 dark:text-zinc-400">{loan.lender ?? "—"}</td>
                     <td className="td text-right">{loan.payments}</td>
                     <td className="td text-right money font-medium">{formatMoney(loan.interest)}</td>
                     <td className="td text-right money">{formatMoney(loan.principal)}</td>
@@ -147,7 +147,7 @@ export default async function MortgageInterestPage({
                   <td className="td">Ledger minus loan payments</td>
                   <td
                     className={`td text-right money font-medium ${
-                      report.difference === 0 ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"
+                      report.difference === 0 ? "text-emerald-700 dark:text-emerald-400" : "text-amber-700 dark:text-amber-400"
                     }`}
                   >
                     {formatMoney(report.difference)}
@@ -159,7 +159,7 @@ export default async function MortgageInterestPage({
         </>
       )}
 
-      <p className="text-xs text-zinc-400">
+      <p className="text-xs text-zinc-500 dark:text-zinc-400">
         The first table adds up the interest portion of each recorded loan payment; a loan&apos;s
         class is the class its interest was posted to. The second is everything posted to the
         loans&apos; interest accounts. A difference means interest was posted outside a loan payment
