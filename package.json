@@ -5,8 +5,8 @@
   "scripts": {
     "dev": "DATABASE_URL=file:./sandbox.db NEXT_DIST_DIR=.next-dev next dev -p 3001",
     "build": "next build",
-    "start": "next start -p 3000",
-    "start:prod": "next build && next start -p 3000",
+    "start": "next start -p 3000 -H 127.0.0.1",
+    "start:prod": "next build && next start -p 3000 -H 127.0.0.1",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

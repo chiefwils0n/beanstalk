@@ -74,6 +74,8 @@ bookkeeping is never disturbed by building new features:
 - **Production** serves a compiled build and is your daily driver. It's stable — it won't
   stop when you edit code. To roll new features in, run `npm run start:prod` again (it
   rebuilds, then serves).
+- **Production answers only to this machine** (`-H 127.0.0.1`). To reach it from other
+  devices, put an HTTPS proxy in front, e.g. `tailscale serve --bg --https=8443 http://127.0.0.1:3000`.
 - **Development** hot-reloads on every edit but runs against a throwaway `sandbox.db`, so
   experiments, test transactions, and trial migrations can't touch your real books.
 - Keep the production database **out of any file-sync folder** (Dropbox, iCloud, Resilio…):
