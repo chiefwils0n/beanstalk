@@ -8,6 +8,7 @@ type AuditEventRow = {
   memo: string;
   amount: number;
   entryId: string | null;
+  subject?: string | null;
   createdAt: Date;
   userName?: string | null;
   changes?: AuditChange[];
@@ -47,6 +48,7 @@ export function AuditList({
               {e.userName && <div className="text-xs">by {e.userName}</div>}
             </td>
             <td className="td">
+              {e.subject && <span className="text-zinc-500 dark:text-zinc-400">{e.subject} · </span>}
               {linkEntries && e.entryId && e.action !== "DELETED" ? (
                 <Link href={`/transactions/${e.entryId}`} className="hover:underline">
                   {e.memo}
@@ -61,7 +63,13 @@ export function AuditList({
                     <li key={i}>
                       {c.kind === "field" ? (
                         <>
-                          {c.label}: <span className="line-through">{c.from}</span> → {c.to}
+                          {c.label}:{" "}
+                          {c.from && (
+                            <>
+                              <span className="line-through">{c.from}</span> →{" "}
+                            </>
+                          )}
+                          {c.to}
                         </>
                       ) : c.kind === "line-added" ? (
                         <span className="text-emerald-700 dark:text-emerald-400">+ {c.text}</span>
@@ -73,7 +81,7 @@ export function AuditList({
                 </ul>
               )}
             </td>
-            <td className="td text-right money align-top">{formatMoney(e.amount)}</td>
+            <td className="td text-right money align-top">{e.subject && !e.amount ? "" : formatMoney(e.amount)}</td>
           </tr>
         ))}
       </tbody>

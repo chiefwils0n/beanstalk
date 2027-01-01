@@ -4,6 +4,7 @@ import { getActiveBusiness } from "../../../lib/business";
 import { isGoogleConfigured, uploadToDrive } from "../../../lib/google";
 import { saveLocalFile } from "../../../lib/uploads";
 import { canEdit, checkReferences } from "../../../lib/access";
+import { recordCreated } from "../../../lib/auditLog";
 
 export async function POST(request: NextRequest) {
   const business = await getActiveBusiness();
@@ -48,6 +49,7 @@ export async function POST(request: NextRequest) {
           invoiceId,
         },
       });
+      await recordCreated(prisma, "document", document.id);
       return NextResponse.json({ id: document.id });
     }
 
@@ -66,6 +68,7 @@ export async function POST(request: NextRequest) {
     });
     const key = await saveLocalFile(business.id, document.id, file.name, buffer);
     await prisma.document.update({ where: { id: document.id }, data: { localKey: key } });
+    await recordCreated(prisma, "document", document.id);
     return NextResponse.json({ id: document.id });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Upload failed";

@@ -52,10 +52,11 @@ model AuditEvent {
   id         String   @id @default(cuid())
   businessId String
   entryId    String?
+  subject    String? // what was changed, e.g. "Contact"; null for a journal entry
   action     String // CREATED | UPDATED | VOIDED | DELETED
-  memo       String
+  memo       String // the entry's memo, or the name of what was changed
   amount     Int      @default(0) // entry total (debits), cents
-  detail     String? // JSON snapshot of the entry at the time
+  detail     String? // JSON: a snapshot of the entry, or the fields that changed (see auditCore.ts)
   // Who made the change. Plain values, not a foreign key, so the record outlives
   // the user. Null for changes made before logins existed.
   userId     String?

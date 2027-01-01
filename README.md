@@ -126,6 +126,9 @@ Add everyone else in Settings → Users. Access is set one business at a time:
   settings ask for a fresh code.
 - Two-factor secrets are encrypted with a key in the macOS Keychain (`beanstalk-auth-key`),
   so a restored backup on another Mac needs that key, or a `reset` for each person.
+- Settings → Audit log records every change to a business with the name of whoever made it.
+  Write through `audited()` and friends in `src/lib/auditLog.ts`, which save the change and its
+  record together. Tax IDs are only ever logged as changed, never in full.
 - Every page, action and API route must check who is asking; `tests/authCoverage.test.ts`
   fails if one doesn't.
 

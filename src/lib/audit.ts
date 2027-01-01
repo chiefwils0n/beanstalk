@@ -14,6 +14,8 @@ export type Snapshot = {
   date: string;
   reference: string | null;
   status: string;
+  /** Missing from snapshots taken before tags were recorded. */
+  tags?: string | null;
   lines: SnapshotLine[];
 };
 
@@ -25,6 +27,8 @@ export type AuditChange =
 type AuditEventLike = {
   id: string;
   entryId: string | null;
+  /** What was changed, e.g. "Contact"; null for a journal entry. */
+  subject?: string | null;
   action: string;
   memo: string;
   detail: string | null;
@@ -64,6 +68,7 @@ export function diffSnapshots(prev: Snapshot, curr: Snapshot): AuditChange[] {
   field("Date", prev.date, curr.date);
   field("Reference", prev.reference, curr.reference);
   field("Status", prev.status, curr.status);
+  if (prev.tags !== undefined && curr.tags !== undefined) field("Tags", prev.tags, curr.tags);
 
   // Lines are recreated on edit (no stable id), so match identical lines and
   // report the rest as removed/added.
@@ -80,11 +85,23 @@ export function diffSnapshots(prev: Snapshot, curr: Snapshot): AuditChange[] {
   return changes;
 }
 
+/** The field changes stored with an update to anything but a journal entry. */
+function storedChanges(event: AuditEventLike): AuditChange[] | undefined {
+  if (!event.subject || !event.detail) return undefined;
+  try {
+    const { changes } = JSON.parse(event.detail) as { changes?: { label: string; from: string; to: string }[] };
+    return changes?.map((change) => ({ kind: "field", ...change }));
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Annotate each event with the changes it introduced. For an UPDATED event we
  * diff against the previous event of the same entry *within the given list*
  * (the per-entry History passes the full chain; the global log passes its
  * window — events whose predecessor isn't loaded simply get no diff).
+ * Other records store their changes, so those are only read back.
  */
 export function withDiffs<T extends AuditEventLike>(events: T[]): (T & { changes?: AuditChange[] })[] {
   const byEntry = new Map<string, T[]>();
@@ -102,5 +119,5 @@ export function withDiffs<T extends AuditEventLike>(events: T[]): (T & { changes
       if (snap) prev = snap;
     }
   }
-  return events.map((e) => ({ ...e, changes: changeById.get(e.id) }));
+  return events.map((e) => ({ ...e, changes: changeById.get(e.id) ?? storedChanges(e) }));
 }

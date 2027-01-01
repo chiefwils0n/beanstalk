@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { google } from "googleapis";
 import { prisma } from "../../../../lib/db";
 import { requireOwner } from "../../../../lib/access";
+import { recordOwnerEvent } from "../../../../lib/auditLog";
 import { getOAuthClient } from "../../../../lib/google";
 
 export async function GET(request: NextRequest) {
@@ -41,6 +42,7 @@ export async function GET(request: NextRequest) {
       email,
     },
   });
+  await recordOwnerEvent(prisma, `Connected Google Drive${email ? ` (${email})` : ""}`);
 
   return NextResponse.redirect(`${appUrl}/documents`);
 }

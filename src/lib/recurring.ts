@@ -1,3 +1,5 @@
+import type { Prisma } from "@prisma/client";
+import { writeEntryAudit, type Actor } from "./auditCore";
 import { prisma } from "./db";
 import { todayUTC } from "./money";
 
@@ -35,12 +37,12 @@ export function advanceDate(date: Date, frequency: string, interval: number): Da
 }
 
 /** Post one occurrence of a recurring transaction on the given date. */
-export async function postOccurrence(recurringId: string, date: Date) {
-  const recurring = await prisma.recurringTransaction.findUniqueOrThrow({
+export async function postOccurrence(tx: Prisma.TransactionClient, recurringId: string, date: Date, actor: Actor) {
+  const recurring = await tx.recurringTransaction.findUniqueOrThrow({
     where: { id: recurringId },
     include: { lines: true },
   });
-  return prisma.journalEntry.create({
+  const entry = await tx.journalEntry.create({
     data: {
       businessId: recurring.businessId,
       date,
@@ -58,33 +60,36 @@ export async function postOccurrence(recurringId: string, date: Date) {
       },
     },
   });
+  await writeEntryAudit(tx, actor, "CREATED", entry.id);
 }
 
 /**
  * Post every due occurrence (nextRun <= today) for active auto-post schedules.
  * Returns the number of journal entries created.
  */
-export async function runDueRecurring(businessId: string): Promise<number> {
+export async function runDueRecurring(businessId: string, actor: Actor, db = prisma): Promise<number> {
   const today = todayUTC();
-  const due = await prisma.recurringTransaction.findMany({
+  const due = await db.recurringTransaction.findMany({
     where: { businessId, isActive: true, autoPost: true, nextRun: { lte: today } },
   });
-  const business = await prisma.business.findUnique({ where: { id: businessId }, select: { lockDate: true } });
+  const business = await db.business.findUnique({ where: { id: businessId }, select: { lockDate: true } });
   const lockDate = business?.lockDate ?? null;
   let posted = 0;
   for (const recurring of due) {
     let next = recurring.nextRun;
     // Never post into a closed period — leave the schedule waiting instead.
     if (lockDate && next <= lockDate) continue;
-    while (next <= today && (!recurring.endDate || next <= recurring.endDate)) {
-      await postOccurrence(recurring.id, next);
-      posted++;
-      next = advanceDate(next, recurring.frequency, recurring.interval);
-    }
-    const expired = recurring.endDate !== null && next > recurring.endDate;
-    await prisma.recurringTransaction.update({
-      where: { id: recurring.id },
-      data: { nextRun: next, lastRun: today, isActive: !expired },
+    await db.$transaction(async (tx) => {
+      while (next <= today && (!recurring.endDate || next <= recurring.endDate)) {
+        await postOccurrence(tx, recurring.id, next, actor);
+        posted++;
+        next = advanceDate(next, recurring.frequency, recurring.interval);
+      }
+      const expired = recurring.endDate !== null && next > recurring.endDate;
+      await tx.recurringTransaction.update({
+        where: { id: recurring.id },
+        data: { nextRun: next, lastRun: today, isActive: !expired },
+      });
     });
   }
   return posted;

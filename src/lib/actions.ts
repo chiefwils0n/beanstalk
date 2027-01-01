@@ -7,6 +7,16 @@ import { prisma } from "./db";
 import { BUSINESS_COOKIE, TXN_FILTER_COOKIE, requireBusiness, requireEditableBusiness } from "./business";
 import { checkReferences, requireEditRecord, requireOwner, requireView } from "./access";
 import { currentActor, requireUser } from "./auth";
+import { ENTRY_AUDIT_INCLUDE } from "./auditCore";
+import {
+  audited,
+  auditedCreate,
+  auditedIn,
+  recordCreated,
+  recordEntryAudit,
+  recordNote,
+  recordOwnerEvent,
+} from "./auditLog";
 import { seedChartOfAccounts } from "./coa";
 import { parseDate, parseMoney, toDateInput } from "./money";
 import { postOccurrence, runDueRecurring, advanceDate } from "./recurring";
@@ -51,10 +61,10 @@ export async function setLockDate(formData: FormData) {
   await requireOwner();
   const business = await requireBusiness();
   const value = str(formData, "lockDate");
-  await prisma.business.update({
+  await audited("closingDate", business.id, (tx) => tx.business.update({
     where: { id: business.id },
     data: { lockDate: value ? parseDate(value) : null },
-  });
+  }));
   revalidatePath("/settings/closing");
 }
 
@@ -90,14 +100,14 @@ export async function createBusiness(formData: FormData) {
   await requireOwner();
   const name = str(formData, "name");
   if (!name) throw new Error("Business name is required");
-  const business = await prisma.business.create({
+  const business = await auditedCreate("business", (tx) => tx.business.create({
     data: {
       name,
       legalName: str(formData, "legalName") || null,
       taxId: str(formData, "taxId") || null,
       fiscalYearStart: Number(formData.get("fiscalYearStart") || 1),
     },
-  });
+  }));
   await seedChartOfAccounts(business.id);
   await prisma.contactType.createMany({
     data: [
@@ -112,7 +122,7 @@ export async function createBusiness(formData: FormData) {
 
 export async function updateBusiness(id: string, formData: FormData) {
   await requireOwner();
-  await prisma.business.update({
+  await audited("business", id, (tx) => tx.business.update({
     where: { id },
     data: {
       name: str(formData, "name"),
@@ -125,7 +135,7 @@ export async function updateBusiness(id: string, formData: FormData) {
       phone: str(formData, "phone") || null,
       fiscalYearStart: Number(formData.get("fiscalYearStart") || 1),
     },
-  });
+  }));
   revalidatePath("/", "layout");
   redirect("/settings/businesses");
 }
@@ -133,7 +143,10 @@ export async function updateBusiness(id: string, formData: FormData) {
 export async function deleteBusiness(formData: FormData) {
   await requireOwner();
   const id = str(formData, "id");
-  await prisma.business.delete({ where: { id } });
+  await prisma.$transaction(async (tx) => {
+    const { name } = await tx.business.delete({ where: { id } });
+    await recordOwnerEvent(tx, `Deleted the business ${name}`);
+  });
   (await cookies()).delete(BUSINESS_COOKIE);
   revalidatePath("/", "layout");
   redirect("/settings/businesses");
@@ -159,7 +172,7 @@ export async function createAccount(formData: FormData) {
     const parent = await prisma.account.findUniqueOrThrow({ where: { id: parentId } });
     if (parent.type !== type) throw new Error("Sub-accounts must share their parent's type");
   }
-  await prisma.account.create({
+  await auditedCreate("account", (tx) => tx.account.create({
     data: {
       businessId: business.id,
       name,
@@ -169,7 +182,7 @@ export async function createAccount(formData: FormData) {
       description: str(formData, "description") || null,
       parentId,
     },
-  });
+  }));
   revalidatePath("/accounts");
   redirect("/accounts");
 }
@@ -180,7 +193,7 @@ export async function updateAccount(id: string, formData: FormData) {
   const parentId = str(formData, "parentId") || null;
   await checkReferences(businessId, { account: [parentId] });
   if (parentId === id) throw new Error("An account cannot be its own parent");
-  await prisma.account.update({
+  await audited("account", id, (tx) => tx.account.update({
     where: { id },
     data: {
       name: str(formData, "name") || account.name,
@@ -196,7 +209,7 @@ export async function updateAccount(id: string, formData: FormData) {
           }
         : {}),
     },
-  });
+  }));
   revalidatePath("/accounts");
   revalidatePath("/reports/cash-flow");
   redirect("/accounts");
@@ -206,7 +219,7 @@ export async function setAccountArchived(formData: FormData) {
   const id = str(formData, "id");
   await requireEditRecord("account", id);
   const archived = str(formData, "archived") === "true";
-  await prisma.account.update({ where: { id }, data: { isArchived: archived } });
+  await audited("account", id, (tx) => tx.account.update({ where: { id }, data: { isArchived: archived } }));
   revalidatePath("/accounts");
 }
 
@@ -219,7 +232,7 @@ export async function deleteAccount(formData: FormData) {
   ]);
   if (lineCount > 0) throw new Error("Account has transactions — archive it instead");
   if (childCount > 0) throw new Error("Account has sub-accounts — move or delete them first");
-  await prisma.account.delete({ where: { id } });
+  await audited("account", id, (tx) => tx.account.delete({ where: { id } }));
   revalidatePath("/accounts");
 }
 
@@ -229,26 +242,26 @@ export async function createTag(formData: FormData) {
   const business = await requireEditableBusiness();
   const name = str(formData, "name");
   if (!name) throw new Error("Tag name is required");
-  await prisma.tag.create({
+  await auditedCreate("tag", (tx) => tx.tag.create({
     data: { businessId: business.id, name, color: str(formData, "color") || "#10b981" },
-  });
+  }));
   revalidatePath("/settings/tags");
 }
 
 export async function updateTag(formData: FormData) {
   const id = str(formData, "id");
   await requireEditRecord("tag", id);
-  await prisma.tag.update({
+  await audited("tag", id, (tx) => tx.tag.update({
     where: { id },
     data: { name: str(formData, "name"), color: str(formData, "color") },
-  });
+  }));
   revalidatePath("/settings/tags");
 }
 
 export async function deleteTag(formData: FormData) {
   const id = str(formData, "id");
   await requireEditRecord("tag", id);
-  await prisma.tag.delete({ where: { id } });
+  await audited("tag", id, (tx) => tx.tag.delete({ where: { id } }));
   revalidatePath("/settings/tags");
 }
 
@@ -259,7 +272,7 @@ export async function createClass(formData: FormData) {
   const name = str(formData, "name");
   if (!name) throw new Error("Class name is required");
   const state = normalizeState(str(formData, "state"));
-  await prisma.class.create({ data: { businessId: business.id, name, state } });
+  await auditedCreate("class", (tx) => tx.class.create({ data: { businessId: business.id, name, state } }));
   revalidatePath("/settings/classes");
 }
 
@@ -269,7 +282,7 @@ export async function updateClass(formData: FormData) {
   const name = str(formData, "name");
   if (!name) throw new Error("Class name is required");
   const state = normalizeState(str(formData, "state"));
-  await prisma.class.update({ where: { id }, data: { name, state } });
+  await audited("class", id, (tx) => tx.class.update({ where: { id }, data: { name, state } }));
   revalidatePath("/settings/classes");
   revalidatePath("/reports/tax-summary-by-state");
 }
@@ -278,7 +291,7 @@ export async function deleteClass(formData: FormData) {
   const id = str(formData, "id");
   await requireEditRecord("class", id);
   // Lines keep their data; classId is nulled out by the relation's SetNull.
-  await prisma.class.delete({ where: { id } });
+  await audited("class", id, (tx) => tx.class.delete({ where: { id } }));
   revalidatePath("/settings/classes");
 }
 
@@ -298,24 +311,26 @@ export async function createPartner(formData: FormData) {
   const business = await requireEditableBusiness();
   const data = partnerData(formData);
   await checkReferences(business.id, { contact: [data.contactId] });
-  await prisma.partner.create({ data: { businessId: business.id, ...data } });
+  await auditedCreate("partner", (tx) => tx.partner.create({ data: { businessId: business.id, ...data } }));
   revalidatePath("/settings/partners");
 }
 
 export async function updatePartner(formData: FormData) {
   const business = await requireEditableBusiness();
+  const id = str(formData, "id");
   const data = partnerData(formData);
   await checkReferences(business.id, { contact: [data.contactId] });
-  await prisma.partner.updateMany({
-    where: { id: str(formData, "id"), businessId: business.id },
+  await audited("partner", id, (tx) => tx.partner.updateMany({
+    where: { id, businessId: business.id },
     data,
-  });
+  }));
   revalidatePath("/settings/partners");
 }
 
 export async function deletePartner(formData: FormData) {
   const business = await requireEditableBusiness();
-  await prisma.partner.deleteMany({ where: { id: str(formData, "id"), businessId: business.id } });
+  const id = str(formData, "id");
+  await audited("partner", id, (tx) => tx.partner.deleteMany({ where: { id, businessId: business.id } }));
   revalidatePath("/settings/partners");
 }
 
@@ -346,15 +361,20 @@ export async function saveFixedAsset(formData: FormData) {
   };
   await checkReferences(business.id, { class: [data.classId] });
   const id = str(formData, "id");
-  if (id) await prisma.fixedAsset.updateMany({ where: { id, businessId: business.id }, data });
-  else await prisma.fixedAsset.create({ data: { businessId: business.id, ...data } });
+  if (id) {
+    await audited("fixedAsset", id, (tx) =>
+      tx.fixedAsset.updateMany({ where: { id, businessId: business.id }, data })
+    );
+  }
+  if (!id) await auditedCreate("fixedAsset", (tx) => tx.fixedAsset.create({ data: { businessId: business.id, ...data } }));
   revalidatePath("/settings/fixed-assets");
   redirect("/settings/fixed-assets");
 }
 
 export async function deleteFixedAsset(formData: FormData) {
   const business = await requireEditableBusiness();
-  await prisma.fixedAsset.deleteMany({ where: { id: str(formData, "id"), businessId: business.id } });
+  const id = str(formData, "id");
+  await audited("fixedAsset", id, (tx) => tx.fixedAsset.deleteMany({ where: { id, businessId: business.id } }));
   revalidatePath("/settings/fixed-assets");
 }
 
@@ -396,61 +416,6 @@ function validateEntry(input: EntryInput) {
   return { lines };
 }
 
-// Load shape for building an audit snapshot of an entry.
-const ENTRY_AUDIT_INCLUDE = {
-  lines: { include: { account: true, class: true, contact: true } },
-};
-
-type EntryForAudit = {
-  id: string;
-  businessId: string;
-  memo: string;
-  date: Date;
-  reference: string | null;
-  status: string;
-  lines: {
-    debit: number;
-    credit: number;
-    description: string | null;
-    account: { name: string };
-    class: { name: string } | null;
-    contact: { name: string } | null;
-  }[];
-};
-
-/** Append an immutable audit record for a change to a journal entry. */
-async function recordEntryAudit(
-  action: string,
-  entry: EntryForAudit,
-  db: Prisma.TransactionClient = prisma
-) {
-  const amount = entry.lines.reduce((s, l) => s + l.debit, 0);
-  const detail = JSON.stringify({
-    date: toDateInput(entry.date),
-    reference: entry.reference,
-    status: entry.status,
-    lines: entry.lines.map((l) => ({
-      account: l.account.name,
-      debit: l.debit,
-      credit: l.credit,
-      class: l.class?.name ?? null,
-      contact: l.contact?.name ?? null,
-      description: l.description ?? null,
-    })),
-  });
-  await db.auditEvent.create({
-    data: {
-      businessId: entry.businessId,
-      entryId: entry.id,
-      action,
-      memo: entry.memo,
-      amount,
-      detail,
-      ...(await currentActor(db)),
-    },
-  });
-}
-
 export async function createEntry(input: EntryInput): Promise<{ error?: string; id?: string }> {
   const business = await requireEditableBusiness();
   const result = validateEntry(input);
@@ -458,18 +423,21 @@ export async function createEntry(input: EntryInput): Promise<{ error?: string; 
   await checkReferences(business.id, { ...lineReferences(result.lines), tag: input.tagIds });
   const locked = lockedDateError(business.lockDate, [parseDate(input.date)]);
   if (locked) return { error: locked };
-  const created = await prisma.journalEntry.create({
-    data: {
-      businessId: business.id,
-      date: parseDate(input.date),
-      memo: input.memo.trim(),
-      reference: input.reference?.trim() || null,
-      lines: { create: result.lines },
-      tags: { create: input.tagIds.map((tagId) => ({ tagId })) },
-    },
-    include: ENTRY_AUDIT_INCLUDE,
+  const created = await prisma.$transaction(async (tx) => {
+    const entry = await tx.journalEntry.create({
+      data: {
+        businessId: business.id,
+        date: parseDate(input.date),
+        memo: input.memo.trim(),
+        reference: input.reference?.trim() || null,
+        lines: { create: result.lines },
+        tags: { create: input.tagIds.map((tagId) => ({ tagId })) },
+      },
+      include: ENTRY_AUDIT_INCLUDE,
+    });
+    await recordEntryAudit(tx, "CREATED", entry);
+    return entry;
   });
-  await recordEntryAudit("CREATED", created);
   revalidatePath("/transactions");
   revalidatePath("/");
   return { id: created.id };
@@ -498,10 +466,10 @@ export async function updateEntry(id: string, input: EntryInput): Promise<{ erro
   const clearedAccounts = new Set(
     existing.filter((l) => l.cleared === "CLEARED").map((l) => l.accountId)
   );
-  await prisma.$transaction([
-    prisma.journalLine.deleteMany({ where: { entryId: id } }),
-    prisma.entryTag.deleteMany({ where: { entryId: id } }),
-    prisma.journalEntry.update({
+  await prisma.$transaction(async (tx) => {
+    await tx.journalLine.deleteMany({ where: { entryId: id } });
+    await tx.entryTag.deleteMany({ where: { entryId: id } });
+    await tx.journalEntry.update({
       where: { id },
       data: {
         date: parseDate(input.date),
@@ -515,10 +483,9 @@ export async function updateEntry(id: string, input: EntryInput): Promise<{ erro
         },
         tags: { create: input.tagIds.map((tagId) => ({ tagId })) },
       },
-    }),
-  ]);
-  const updated = await prisma.journalEntry.findUnique({ where: { id }, include: ENTRY_AUDIT_INCLUDE });
-  if (updated) await recordEntryAudit("UPDATED", updated);
+    });
+    await recordEntryAudit(tx, "UPDATED", id);
+  });
   revalidatePath("/transactions");
   revalidatePath("/");
   return {};
@@ -538,9 +505,10 @@ export async function voidEntry(formData: FormData) {
   const id = str(formData, "id");
   await requireEditRecord("entry", id);
   await assertNotReconciled(id);
-  await prisma.journalEntry.update({ where: { id }, data: { status: "VOID" } });
-  const voided = await prisma.journalEntry.findUnique({ where: { id }, include: ENTRY_AUDIT_INCLUDE });
-  if (voided) await recordEntryAudit("VOIDED", voided);
+  await prisma.$transaction(async (tx) => {
+    await tx.journalEntry.update({ where: { id }, data: { status: "VOID" } });
+    await recordEntryAudit(tx, "VOIDED", id);
+  });
   revalidatePath("/transactions");
   revalidatePath("/");
 }
@@ -549,9 +517,10 @@ export async function deleteEntry(formData: FormData) {
   const id = str(formData, "id");
   await requireEditRecord("entry", id);
   await assertNotReconciled(id);
-  const captured = await prisma.journalEntry.findUnique({ where: { id }, include: ENTRY_AUDIT_INCLUDE });
-  await prisma.journalEntry.delete({ where: { id } });
-  if (captured) await recordEntryAudit("DELETED", captured);
+  await prisma.$transaction(async (tx) => {
+    await recordEntryAudit(tx, "DELETED", id);
+    await tx.journalEntry.delete({ where: { id } });
+  });
   revalidatePath("/transactions");
   revalidatePath("/");
   redirect("/transactions");
@@ -681,10 +650,11 @@ async function saveImportRule(input: {
   if (others.some((r) => r.id !== input.id && normalizeRuleText(r.match) === normalizeRuleText(match))) {
     return { error: `There is already a rule for "${match}"` };
   }
+  const data = { match, categoryAccountId: category.id };
   if (input.id) {
-    await prisma.importRule.update({ where: { id: input.id }, data: { match, categoryAccountId: category.id } });
+    await audited("importRule", input.id, (tx) => tx.importRule.update({ where: { id: input.id }, data }));
   } else {
-    await prisma.importRule.create({ data: { businessId: business.id, match, categoryAccountId: category.id } });
+    await auditedCreate("importRule", (tx) => tx.importRule.create({ data: { businessId: business.id, ...data } }));
   }
   revalidatePath("/settings/import-rules");
   return {};
@@ -717,7 +687,8 @@ export async function updateImportRule(formData: FormData) {
 
 export async function deleteImportRule(formData: FormData) {
   const business = await requireEditableBusiness();
-  await prisma.importRule.deleteMany({ where: { id: str(formData, "id"), businessId: business.id } });
+  const id = str(formData, "id");
+  await audited("importRule", id, (tx) => tx.importRule.deleteMany({ where: { id, businessId: business.id } }));
   revalidatePath("/settings/import-rules");
 }
 
@@ -835,6 +806,7 @@ export async function importTransactions(input: {
           data: { cleared: "CLEARED" },
         });
         cleared = result.count;
+        if (cleared > 0) await recordChecked(tx, business.id, accountId, cleared, 0);
       }
       if (savedMapping) {
         await tx.account.update({ where: { id: accountId }, data: { importMapping: savedMapping } });
@@ -850,7 +822,7 @@ export async function importTransactions(input: {
           },
           include: ENTRY_AUDIT_INCLUDE,
         });
-        await recordEntryAudit("CREATED", created, tx);
+        await recordEntryAudit(tx, "CREATED", created);
         const paid = loanPaymentFromLines(entry.lines, loans);
         const moneyOut = entry.lines.some((l) => l.accountId === accountId && l.credit > 0);
         if (paid && moneyOut) {
@@ -935,9 +907,8 @@ export async function createContact(formData: FormData) {
   const data = contactData(formData);
   await checkReferences(business.id, { contactType: [data.typeId], contact: [data.parentId] });
   if (!data.name) throw new Error("Provide a display name, company, or first/last name");
-  await prisma.contact.create({
-    data: { businessId: business.id, ...data, taxId: await taxIdForStorage(data.taxId) },
-  });
+  const taxId = await taxIdForStorage(data.taxId);
+  await auditedCreate("contact", (tx) => tx.contact.create({ data: { businessId: business.id, ...data, taxId } }));
   revalidatePath("/contacts");
   redirect("/contacts");
 }
@@ -951,10 +922,8 @@ export async function updateContact(id: string, formData: FormData) {
   // A tax ID the form couldn't decrypt was shown blank: leaving it blank keeps the stored value.
   const keepTaxId = str(formData, "taxIdLocked") === "1" && !data.taxId;
   const { taxId, ...rest } = data;
-  await prisma.contact.update({
-    where: { id },
-    data: keepTaxId ? rest : { ...rest, taxId: await taxIdForStorage(taxId) },
-  });
+  const saved = keepTaxId ? rest : { ...rest, taxId: await taxIdForStorage(taxId) };
+  await audited("contact", id, (tx) => tx.contact.update({ where: { id }, data: saved }));
   revalidatePath("/contacts");
   redirect("/contacts");
 }
@@ -965,9 +934,9 @@ export async function createContactType(formData: FormData) {
   const business = await requireEditableBusiness();
   const name = str(formData, "name");
   if (!name) throw new Error("Type name is required");
-  await prisma.contactType.create({
+  await auditedCreate("contactType", (tx) => tx.contactType.create({
     data: { businessId: business.id, name, color: str(formData, "color") || "#0ea5e9" },
-  });
+  }));
   revalidatePath("/settings/contact-types");
   revalidatePath("/contacts");
 }
@@ -977,10 +946,10 @@ export async function updateContactType(formData: FormData) {
   await requireEditRecord("contactType", id);
   const name = str(formData, "name");
   if (!name) throw new Error("Type name is required");
-  await prisma.contactType.update({
+  await audited("contactType", id, (tx) => tx.contactType.update({
     where: { id },
     data: { name, color: str(formData, "color") || "#0ea5e9" },
-  });
+  }));
   revalidatePath("/settings/contact-types");
   revalidatePath("/contacts");
 }
@@ -989,7 +958,7 @@ export async function deleteContactType(formData: FormData) {
   const id = str(formData, "id");
   await requireEditRecord("contactType", id);
   // Contacts keep their data; typeId is nulled via SetNull.
-  await prisma.contactType.delete({ where: { id } });
+  await audited("contactType", id, (tx) => tx.contactType.delete({ where: { id } }));
   revalidatePath("/settings/contact-types");
   revalidatePath("/contacts");
 }
@@ -1003,7 +972,7 @@ export async function deleteContact(formData: FormData) {
   if ((await prisma.bill.count({ where: { vendorId: id } })) > 0)
     throw new Error("Contact has bills and cannot be deleted");
   // Journal/recurring lines keep their amounts; contactId is nulled via SetNull.
-  await prisma.contact.delete({ where: { id } });
+  await audited("contact", id, (tx) => tx.contact.delete({ where: { id } }));
   revalidatePath("/contacts");
 }
 
@@ -1038,17 +1007,18 @@ export async function createInvoice(input: InvoiceInput): Promise<{ error?: stri
   });
 
   let customerId = input.customerId;
-  if (!customerId && input.newCustomerName?.trim()) {
+  const newCustomer = input.newCustomerName?.trim();
+  if (!customerId && newCustomer) {
     const customerType = await prisma.contactType.findFirst({
       where: { businessId: business.id, name: "Customer" },
     });
-    const customer = await prisma.contact.create({
+    const customer = await auditedCreate("contact", (tx) => tx.contact.create({
       data: {
         businessId: business.id,
         typeId: customerType?.id ?? null,
-        name: input.newCustomerName.trim(),
+        name: newCustomer,
       },
-    });
+    }));
     customerId = customer.id;
   }
   if (!customerId) return { error: "Choose or create a customer" };
@@ -1056,7 +1026,7 @@ export async function createInvoice(input: InvoiceInput): Promise<{ error?: stri
   const count = await prisma.invoice.count({ where: { businessId: business.id } });
   const number = `INV-${String(count + 1).padStart(4, "0")}`;
   const total = items.reduce((s, i) => s + Math.round(i.quantity * i.unitPrice), 0);
-  const invoice = await prisma.invoice.create({
+  const invoice = await auditedCreate("invoice", (tx) => tx.invoice.create({
     data: {
       businessId: business.id,
       customerId,
@@ -1076,7 +1046,7 @@ export async function createInvoice(input: InvoiceInput): Promise<{ error?: stri
         })),
       },
     },
-  });
+  }));
   revalidatePath("/invoices");
   return { id: invoice.id };
 }
@@ -1086,9 +1056,9 @@ async function getReceivableAccount(businessId: string) {
     where: { businessId, type: "ASSET", name: "Accounts Receivable" },
   });
   if (existing) return existing;
-  return prisma.account.create({
+  return auditedCreate("account", (tx) => tx.account.create({
     data: { businessId, name: "Accounts Receivable", type: "ASSET", code: "1100" },
-  });
+  }));
 }
 
 /** Mark a draft invoice as sent and post the receivable to the ledger. */
@@ -1102,29 +1072,32 @@ export async function sendInvoice(formData: FormData) {
   if (invoice.status !== "DRAFT") throw new Error("Only draft invoices can be sent");
   await assertUnlocked(invoice.businessId, [invoice.issueDate]);
   const receivable = await getReceivableAccount(invoice.businessId);
-  await prisma.journalEntry.create({
-    data: {
-      businessId: invoice.businessId,
-      date: invoice.issueDate,
-      memo: `Invoice ${invoice.number} — ${invoice.customer.name}`,
-      reference: invoice.number,
-      invoiceId: invoice.id,
-      lines: {
-        create: [
-          { accountId: receivable.id, contactId: invoice.customerId, debit: invoice.total, credit: 0 },
-          ...invoice.items.map((item) => ({
-            accountId: item.accountId,
-            classId: item.classId,
-            contactId: invoice.customerId,
-            description: item.description,
-            debit: 0,
-            credit: item.amount,
-          })),
-        ],
+  await prisma.$transaction(async (tx) => {
+    const entry = await tx.journalEntry.create({
+      data: {
+        businessId: invoice.businessId,
+        date: invoice.issueDate,
+        memo: `Invoice ${invoice.number} — ${invoice.customer.name}`,
+        reference: invoice.number,
+        invoiceId: invoice.id,
+        lines: {
+          create: [
+            { accountId: receivable.id, contactId: invoice.customerId, debit: invoice.total, credit: 0 },
+            ...invoice.items.map((item) => ({
+              accountId: item.accountId,
+              classId: item.classId,
+              contactId: invoice.customerId,
+              description: item.description,
+              debit: 0,
+              credit: item.amount,
+            })),
+          ],
+        },
       },
-    },
+    });
+    await recordEntryAudit(tx, "CREATED", entry.id);
+    await auditedIn(tx, "invoice", id, () => tx.invoice.update({ where: { id }, data: { status: "SENT" } }));
   });
-  await prisma.invoice.update({ where: { id }, data: { status: "SENT" } });
   revalidatePath(`/invoices/${id}`);
   revalidatePath("/invoices");
 }
@@ -1144,32 +1117,37 @@ export async function recordInvoicePayment(
   const locked = await lockError(invoice.businessId, [parseDate(input.date)]);
   if (locked) return { error: locked };
   const receivable = await getReceivableAccount(invoice.businessId);
-  await prisma.journalEntry.create({
-    data: {
-      businessId: invoice.businessId,
-      date: parseDate(input.date),
-      memo: `Payment — Invoice ${invoice.number} (${invoice.customer.name})`,
-      reference: invoice.number,
-      invoiceId: invoice.id,
-      lines: {
-        create: [
-          { accountId: input.accountId, contactId: invoice.customerId, debit: input.amount, credit: 0 },
-          { accountId: receivable.id, contactId: invoice.customerId, debit: 0, credit: input.amount },
-        ],
+  await prisma.$transaction(async (tx) => {
+    const entry = await tx.journalEntry.create({
+      data: {
+        businessId: invoice.businessId,
+        date: parseDate(input.date),
+        memo: `Payment — Invoice ${invoice.number} (${invoice.customer.name})`,
+        reference: invoice.number,
+        invoiceId: invoice.id,
+        lines: {
+          create: [
+            { accountId: input.accountId, contactId: invoice.customerId, debit: input.amount, credit: 0 },
+            { accountId: receivable.id, contactId: invoice.customerId, debit: 0, credit: input.amount },
+          ],
+        },
       },
-    },
+    });
+    await recordEntryAudit(tx, "CREATED", entry.id);
+    const paid = await invoicePaidAmount(tx, invoiceId, receivable.id);
+    if (paid >= invoice.total) await tx.invoice.update({ where: { id: invoiceId }, data: { status: "PAID" } });
   });
-  const paid = await invoicePaidAmount(invoiceId, receivable.id);
-  if (paid >= invoice.total) {
-    await prisma.invoice.update({ where: { id: invoiceId }, data: { status: "PAID" } });
-  }
   revalidatePath(`/invoices/${invoiceId}`);
   revalidatePath("/invoices");
   return {};
 }
 
-async function invoicePaidAmount(invoiceId: string, receivableId: string): Promise<number> {
-  const result = await prisma.journalLine.aggregate({
+async function invoicePaidAmount(
+  tx: Prisma.TransactionClient,
+  invoiceId: string,
+  receivableId: string
+): Promise<number> {
+  const result = await tx.journalLine.aggregate({
     where: { accountId: receivableId, entry: { invoiceId, status: "POSTED" } },
     _sum: { credit: true },
   });
@@ -1189,10 +1167,14 @@ export async function voidInvoice(formData: FormData) {
   const id = str(formData, "id");
   await requireEditRecord("invoice", id);
   await assertEntriesUnlocked({ invoiceId: id });
-  await prisma.$transaction([
-    prisma.journalEntry.updateMany({ where: { invoiceId: id }, data: { status: "VOID" } }),
-    prisma.invoice.update({ where: { id }, data: { status: "VOID" } }),
-  ]);
+  await audited("invoice", id, async (tx) => {
+    const entries = await tx.journalEntry.findMany({ where: { invoiceId: id, status: "POSTED" }, select: { id: true } });
+    for (const entry of entries) {
+      await tx.journalEntry.update({ where: { id: entry.id }, data: { status: "VOID" } });
+      await recordEntryAudit(tx, "VOIDED", entry.id);
+    }
+    await tx.invoice.update({ where: { id }, data: { status: "VOID" } });
+  });
   revalidatePath(`/invoices/${id}`);
   revalidatePath("/invoices");
 }
@@ -1204,10 +1186,14 @@ export async function deleteInvoice(formData: FormData) {
   if (invoice.status !== "DRAFT" && invoice.status !== "VOID")
     throw new Error("Only draft or void invoices can be deleted");
   await assertEntriesUnlocked({ invoiceId: id });
-  await prisma.$transaction([
-    prisma.journalEntry.deleteMany({ where: { invoiceId: id } }),
-    prisma.invoice.delete({ where: { id } }),
-  ]);
+  await audited("invoice", id, async (tx) => {
+    const entries = await tx.journalEntry.findMany({ where: { invoiceId: id }, select: { id: true } });
+    for (const entry of entries) {
+      await recordEntryAudit(tx, "DELETED", entry.id);
+      await tx.journalEntry.delete({ where: { id: entry.id } });
+    }
+    await tx.invoice.delete({ where: { id } });
+  });
   revalidatePath("/invoices");
   redirect("/invoices");
 }
@@ -1236,7 +1222,7 @@ export async function createRecurring(input: RecurringInput): Promise<{ error?: 
   const totalDebit = lines.reduce((s, l) => s + l.debit, 0);
   const totalCredit = lines.reduce((s, l) => s + l.credit, 0);
   if (totalDebit !== totalCredit) return { error: "Recurring transaction is out of balance" };
-  await prisma.recurringTransaction.create({
+  await auditedCreate("recurring", (tx) => tx.recurringTransaction.create({
     data: {
       businessId: business.id,
       name: input.name.trim(),
@@ -1248,7 +1234,7 @@ export async function createRecurring(input: RecurringInput): Promise<{ error?: 
       autoPost: input.autoPost,
       lines: { create: lines },
     },
-  });
+  }));
   revalidatePath("/settings/recurring");
   return {};
 }
@@ -1267,9 +1253,9 @@ export async function updateRecurring(
   const totalDebit = lines.reduce((s, l) => s + l.debit, 0);
   const totalCredit = lines.reduce((s, l) => s + l.credit, 0);
   if (totalDebit !== totalCredit) return { error: "Recurring transaction is out of balance" };
-  await prisma.$transaction([
-    prisma.recurringLine.deleteMany({ where: { recurringId: id } }),
-    prisma.recurringTransaction.update({
+  await audited("recurring", id, async (tx) => {
+    await tx.recurringLine.deleteMany({ where: { recurringId: id } });
+    await tx.recurringTransaction.update({
       where: { id },
       data: {
         name: input.name.trim(),
@@ -1281,8 +1267,8 @@ export async function updateRecurring(
         autoPost: input.autoPost,
         lines: { create: lines },
       },
-    }),
-  ]);
+    });
+  });
   revalidatePath("/settings/recurring");
   return {};
 }
@@ -1291,17 +1277,17 @@ export async function toggleRecurring(formData: FormData) {
   const id = str(formData, "id");
   await requireEditRecord("recurring", id);
   const recurring = await prisma.recurringTransaction.findUniqueOrThrow({ where: { id } });
-  await prisma.recurringTransaction.update({
+  await audited("recurring", id, (tx) => tx.recurringTransaction.update({
     where: { id },
     data: { isActive: !recurring.isActive },
-  });
+  }));
   revalidatePath("/settings/recurring");
 }
 
 export async function deleteRecurring(formData: FormData) {
   const id = str(formData, "id");
   await requireEditRecord("recurring", id);
-  await prisma.recurringTransaction.delete({ where: { id } });
+  await audited("recurring", id, (tx) => tx.recurringTransaction.delete({ where: { id } }));
   revalidatePath("/settings/recurring");
 }
 
@@ -1311,13 +1297,16 @@ export async function postRecurringNow(formData: FormData) {
   await requireEditRecord("recurring", id);
   const recurring = await prisma.recurringTransaction.findUniqueOrThrow({ where: { id } });
   await assertUnlocked(recurring.businessId, [recurring.nextRun]);
-  await postOccurrence(id, recurring.nextRun);
-  await prisma.recurringTransaction.update({
-    where: { id },
-    data: {
-      nextRun: advanceDate(recurring.nextRun, recurring.frequency, recurring.interval),
-      lastRun: new Date(),
-    },
+  const actor = await currentActor(prisma);
+  await prisma.$transaction(async (tx) => {
+    await postOccurrence(tx, id, recurring.nextRun, actor);
+    await tx.recurringTransaction.update({
+      where: { id },
+      data: {
+        nextRun: advanceDate(recurring.nextRun, recurring.frequency, recurring.interval),
+        lastRun: new Date(),
+      },
+    });
   });
   revalidatePath("/settings/recurring");
   revalidatePath("/transactions");
@@ -1325,7 +1314,7 @@ export async function postRecurringNow(formData: FormData) {
 
 export async function runAllDueRecurring() {
   const business = await requireEditableBusiness();
-  await runDueRecurring(business.id);
+  await runDueRecurring(business.id, await currentActor(prisma));
   revalidatePath("/settings/recurring");
   revalidatePath("/transactions");
   revalidatePath("/");
@@ -1349,7 +1338,7 @@ async function findOrCreateAccount(
     });
     parentId = parent?.id ?? null;
   }
-  return prisma.account.create({
+  return auditedCreate("account", (tx) => tx.account.create({
     data: {
       businessId,
       name: where.name,
@@ -1358,7 +1347,7 @@ async function findOrCreateAccount(
       taxLine: extra.taxLine ?? null,
       parentId,
     },
-  });
+  }));
 }
 
 export async function createLoan(formData: FormData) {
@@ -1405,54 +1394,62 @@ export async function createLoan(formData: FormData) {
     if (locked) throw new Error(locked);
   }
 
-  const loan = await prisma.loan.create({
-    data: {
-      businessId: business.id,
-      name,
-      lenderId: str(formData, "lenderId") || null,
-      principal,
-      annualRate,
-      termMonths,
-      firstPaymentDate: parseDate(str(formData, "firstPaymentDate")),
-      payment,
-      liabilityAccountId,
-      interestAccountId,
-      paymentAccountId,
-      notes: str(formData, "notes") || null,
-      replacesId: str(formData, "replacesId") || null,
-    },
-  });
-
-  // If this loan supersedes another (e.g. a balloon refinanced into new terms),
-  // close the old one so it stops expecting payments — history is preserved.
-  const replacesId = str(formData, "replacesId");
-  if (replacesId) {
-    await prisma.loan.update({
-      where: { id: replacesId },
-      data: {
-        status: "CLOSED",
-        closedAt: new Date(),
-        closureNote: `Refinanced/replaced by "${name}".`,
-      },
-    });
-  }
-
-  // Optionally post the loan funds arriving (new borrowing, not an existing loan).
-  if (str(formData, "postDisbursement") === "on") {
-    await prisma.journalEntry.create({
+  const loan = await prisma.$transaction(async (tx) => {
+    const loan = await tx.loan.create({
       data: {
         businessId: business.id,
-        date: parseDate(str(formData, "firstPaymentDate")),
-        memo: `Loan disbursement — ${name}`,
-        lines: {
-          create: [
-            { accountId: paymentAccountId, contactId: loan.lenderId, debit: principal, credit: 0 },
-            { accountId: liabilityAccountId, contactId: loan.lenderId, debit: 0, credit: principal },
-          ],
-        },
+        name,
+        lenderId: str(formData, "lenderId") || null,
+        principal,
+        annualRate,
+        termMonths,
+        firstPaymentDate: parseDate(str(formData, "firstPaymentDate")),
+        payment,
+        liabilityAccountId,
+        interestAccountId,
+        paymentAccountId,
+        notes: str(formData, "notes") || null,
+        replacesId: str(formData, "replacesId") || null,
       },
     });
-  }
+
+    await recordCreated(tx, "loan", loan.id);
+
+    // If this loan supersedes another (e.g. a balloon refinanced into new terms),
+    // close the old one so it stops expecting payments — history is preserved.
+    const replacesId = str(formData, "replacesId");
+    if (replacesId) {
+      await auditedIn(tx, "loan", replacesId, () =>
+        tx.loan.update({
+          where: { id: replacesId },
+          data: {
+            status: "CLOSED",
+            closedAt: new Date(),
+            closureNote: `Refinanced/replaced by "${name}".`,
+          },
+        })
+      );
+    }
+
+    // Optionally post the loan funds arriving (new borrowing, not an existing loan).
+    if (str(formData, "postDisbursement") === "on") {
+      const entry = await tx.journalEntry.create({
+        data: {
+          businessId: business.id,
+          date: parseDate(str(formData, "firstPaymentDate")),
+          memo: `Loan disbursement — ${name}`,
+          lines: {
+            create: [
+              { accountId: paymentAccountId, contactId: loan.lenderId, debit: principal, credit: 0 },
+              { accountId: liabilityAccountId, contactId: loan.lenderId, debit: 0, credit: principal },
+            ],
+          },
+        },
+      });
+      await recordEntryAudit(tx, "CREATED", entry.id);
+    }
+    return loan;
+  });
 
   revalidatePath("/loans");
   redirect(`/loans/${loan.id}`);
@@ -1462,7 +1459,7 @@ export async function deleteLoan(formData: FormData) {
   const id = str(formData, "id");
   await requireEditRecord("loan", id);
   // Posted payment entries stay in the ledger (LoanPayment rows cascade away).
-  await prisma.loan.delete({ where: { id } });
+  await audited("loan", id, (tx) => tx.loan.delete({ where: { id } }));
   revalidatePath("/loans");
   redirect("/loans");
 }
@@ -1471,14 +1468,14 @@ export async function deleteLoan(formData: FormData) {
 export async function closeLoan(formData: FormData) {
   const id = str(formData, "id");
   await requireEditRecord("loan", id);
-  await prisma.loan.update({
+  await audited("loan", id, (tx) => tx.loan.update({
     where: { id },
     data: {
       status: "CLOSED",
       closedAt: new Date(),
       closureNote: str(formData, "closureNote") || null,
     },
-  });
+  }));
   revalidatePath("/loans");
   revalidatePath(`/loans/${id}`);
 }
@@ -1486,10 +1483,10 @@ export async function closeLoan(formData: FormData) {
 export async function reopenLoan(formData: FormData) {
   const id = str(formData, "id");
   await requireEditRecord("loan", id);
-  await prisma.loan.update({
+  await audited("loan", id, (tx) => tx.loan.update({
     where: { id },
     data: { status: "ACTIVE", closedAt: null, closureNote: null },
-  });
+  }));
   revalidatePath("/loans");
   revalidatePath(`/loans/${id}`);
 }
@@ -1526,26 +1523,29 @@ export async function recordLoanPayment(
   const principal = scheduledPrincipal + extra;
   const total = principal + interest;
 
-  const entry = await prisma.journalEntry.create({
-    data: {
-      businessId: loan.businessId,
-      date: parseDate(input.date),
-      memo: input.principalOnly
-        ? `Extra principal — ${loan.name}`
-        : `Loan payment — ${loan.name}`,
-      lines: {
-        create: [
-          { accountId: loan.liabilityAccountId, contactId: loan.lenderId, debit: principal, credit: 0 },
-          ...(interest > 0
-            ? [{ accountId: loan.interestAccountId, contactId: loan.lenderId, debit: interest, credit: 0 }]
-            : []),
-          { accountId: loan.paymentAccountId, contactId: loan.lenderId, debit: 0, credit: total },
-        ],
+  await prisma.$transaction(async (tx) => {
+    const entry = await tx.journalEntry.create({
+      data: {
+        businessId: loan.businessId,
+        date: parseDate(input.date),
+        memo: input.principalOnly
+          ? `Extra principal — ${loan.name}`
+          : `Loan payment — ${loan.name}`,
+        lines: {
+          create: [
+            { accountId: loan.liabilityAccountId, contactId: loan.lenderId, debit: principal, credit: 0 },
+            ...(interest > 0
+              ? [{ accountId: loan.interestAccountId, contactId: loan.lenderId, debit: interest, credit: 0 }]
+              : []),
+            { accountId: loan.paymentAccountId, contactId: loan.lenderId, debit: 0, credit: total },
+          ],
+        },
       },
-    },
-  });
-  await prisma.loanPayment.create({
-    data: { loanId, date: parseDate(input.date), interest, principal, extra, entryId: entry.id },
+    });
+    await recordEntryAudit(tx, "CREATED", entry.id);
+    await tx.loanPayment.create({
+      data: { loanId, date: parseDate(input.date), interest, principal, extra, entryId: entry.id },
+    });
   });
   revalidatePath(`/loans/${loanId}`);
   revalidatePath("/loans");
@@ -1559,12 +1559,13 @@ export async function deleteLoanPayment(formData: FormData) {
   await requireEditRecord("loanPayment", id);
   const payment = await prisma.loanPayment.findUniqueOrThrow({ where: { id } });
   if (payment.entryId) await assertNotReconciled(payment.entryId);
-  await prisma.$transaction([
-    prisma.loanPayment.delete({ where: { id } }),
-    ...(payment.entryId
-      ? [prisma.journalEntry.delete({ where: { id: payment.entryId } })]
-      : []),
-  ]);
+  await audited("loanPayment", id, async (tx) => {
+    await tx.loanPayment.delete({ where: { id } });
+    if (payment.entryId) {
+      await recordEntryAudit(tx, "DELETED", payment.entryId);
+      await tx.journalEntry.delete({ where: { id: payment.entryId } });
+    }
+  });
   revalidatePath(`/loans/${payment.loanId}`);
   revalidatePath("/loans");
   revalidatePath("/transactions");
@@ -1594,9 +1595,9 @@ async function getPayableAccount(businessId: string) {
     where: { businessId, type: "LIABILITY", name: "Accounts Payable" },
   });
   if (existing) return existing;
-  return prisma.account.create({
+  return auditedCreate("account", (tx) => tx.account.create({
     data: { businessId, name: "Accounts Payable", type: "LIABILITY", code: "2000" },
-  });
+  }));
 }
 
 /** What has been paid against a bill: debits to Accounts Payable on its posted entries. */
@@ -1684,15 +1685,16 @@ export async function createBill(input: BillInput): Promise<{ error?: string; id
   const draft = await draftBill(business, input);
   if ("error" in draft) return { error: draft.error };
 
+  const newVendor = input.newVendorName?.trim();
   let vendorId = input.vendorId;
   if (vendorId) {
     const vendor = await prisma.contact.findFirst({ where: { id: vendorId, businessId: business.id } });
     if (!vendor) return { error: "Vendor not found" };
-  } else if (input.newVendorName?.trim()) {
+  } else if (newVendor) {
     const vendorType = await prisma.contactType.findFirst({ where: { businessId: business.id, name: "Vendor" } });
-    const vendor = await prisma.contact.create({
-      data: { businessId: business.id, typeId: vendorType?.id ?? null, name: input.newVendorName.trim() },
-    });
+    const vendor = await auditedCreate("contact", (tx) => tx.contact.create({
+      data: { businessId: business.id, typeId: vendorType?.id ?? null, name: newVendor },
+    }));
     vendorId = vendor.id;
   }
   if (!vendorId) return { error: "Choose or create a vendor" };
@@ -1726,7 +1728,8 @@ export async function createBill(input: BillInput): Promise<{ error?: string; id
       },
       include: ENTRY_AUDIT_INCLUDE,
     });
-    await recordEntryAudit("CREATED", entry, tx);
+    await recordCreated(tx, "bill", created.id);
+    await recordEntryAudit(tx, "CREATED", entry);
     return created;
   });
   revalidatePath("/bills");
@@ -1770,18 +1773,20 @@ export async function updateBill(billId: string, input: BillInput): Promise<{ er
 
   await prisma.$transaction(async (tx) => {
     await tx.billItem.deleteMany({ where: { billId } });
-    await tx.bill.update({
-      where: { id: billId },
-      data: {
-        number: draft.number,
-        billDate: draft.billDate,
-        dueDate: draft.dueDate,
-        notes: draft.notes,
-        total: draft.total,
-        status: paid > 0 && paid >= draft.total ? "PAID" : "OPEN",
-        items: { create: draft.items },
-      },
-    });
+    await auditedIn(tx, "bill", billId, () =>
+      tx.bill.update({
+        where: { id: billId },
+        data: {
+          number: draft.number,
+          billDate: draft.billDate,
+          dueDate: draft.dueDate,
+          notes: draft.notes,
+          total: draft.total,
+          status: paid > 0 && paid >= draft.total ? "PAID" : "OPEN",
+          items: { create: draft.items },
+        },
+      })
+    );
     await tx.journalLine.deleteMany({ where: { entryId: entry.id } });
     const updated = await tx.journalEntry.update({
       where: { id: entry.id },
@@ -1793,7 +1798,7 @@ export async function updateBill(billId: string, input: BillInput): Promise<{ er
       },
       include: ENTRY_AUDIT_INCLUDE,
     });
-    await recordEntryAudit("UPDATED", updated, tx);
+    await recordEntryAudit(tx, "UPDATED", updated);
   });
   revalidatePath(`/bills/${billId}`);
   revalidatePath("/bills");
@@ -1845,7 +1850,7 @@ export async function recordBillPayment(
       },
       include: ENTRY_AUDIT_INCLUDE,
     });
-    await recordEntryAudit("CREATED", entry, tx);
+    await recordEntryAudit(tx, "CREATED", entry);
     if (input.amount >= balance) await tx.bill.update({ where: { id: bill.id }, data: { status: "PAID" } });
   });
   revalidatePath(`/bills/${billId}`);
@@ -1866,7 +1871,7 @@ export async function voidBill(formData: FormData) {
   });
   if (reconciled > 0) throw new Error(RECONCILED_EDIT_MESSAGE);
   await assertEntriesUnlocked({ billId: id });
-  await prisma.$transaction(async (tx) => {
+  await audited("bill", id, async (tx) => {
     const entries = await tx.journalEntry.findMany({ where: { billId: id, status: "POSTED" }, select: { id: true } });
     for (const { id: entryId } of entries) {
       const voided = await tx.journalEntry.update({
@@ -1874,7 +1879,7 @@ export async function voidBill(formData: FormData) {
         data: { status: "VOID" },
         include: ENTRY_AUDIT_INCLUDE,
       });
-      await recordEntryAudit("VOIDED", voided, tx);
+      await recordEntryAudit(tx, "VOIDED", voided);
     }
     await tx.bill.update({ where: { id }, data: { status: "VOID" } });
   });
@@ -1891,11 +1896,11 @@ export async function deleteBill(formData: FormData) {
   const bill = await prisma.bill.findFirst({ where: { id, businessId: business.id } });
   if (!bill) throw new Error("Bill not found");
   if (bill.status !== "VOID") throw new Error("Void the bill before deleting it");
-  await prisma.$transaction(async (tx) => {
+  await audited("bill", id, async (tx) => {
     const entries = await tx.journalEntry.findMany({ where: { billId: id }, include: ENTRY_AUDIT_INCLUDE });
     for (const entry of entries) {
       await tx.journalEntry.delete({ where: { id: entry.id } });
-      await recordEntryAudit("DELETED", entry, tx);
+      await recordEntryAudit(tx, "DELETED", entry);
     }
     await tx.bill.delete({ where: { id } });
   });
@@ -1933,18 +1938,38 @@ export async function saveBudget(input: {
     seen.add(key);
     if (cell.amount > 0) cells.push(cell);
   }
-  await prisma.$transaction([
-    prisma.budget.deleteMany({ where: { businessId: business.id, year } }),
-    prisma.budget.createMany({
+  await audited("budget", `${business.id}:${year}`, async (tx) => {
+    await tx.budget.deleteMany({ where: { businessId: business.id, year } });
+    await tx.budget.createMany({
       data: cells.map((c) => ({ businessId: business.id, accountId: c.accountId, year, month: c.month, amount: c.amount })),
-    }),
-  ]);
+    });
+  });
   revalidatePath("/settings/budget");
   revalidatePath("/reports/budget-vs-actual");
   return { saved: cells.length };
 }
 
 // ------------------------------------------------------------- reconciliation
+
+/** Log bank lines being ticked or unticked, as one event. */
+async function recordChecked(
+  tx: Prisma.TransactionClient,
+  businessId: string,
+  accountId: string,
+  checked: number,
+  unchecked: number
+) {
+  const account = await tx.account.findUniqueOrThrow({ where: { id: accountId }, select: { name: true } });
+  await recordNote(tx, {
+    businessId,
+    subject: "Reconciliation",
+    memo: account.name,
+    changes: [
+      ...(checked ? [{ label: "Transactions checked off", from: "", to: String(checked) }] : []),
+      ...(unchecked ? [{ label: "Transactions unchecked", from: "", to: String(unchecked) }] : []),
+    ],
+  });
+}
 
 /** Persist cleared checkmarks without finishing the reconciliation. */
 export async function saveReconcileProgress(
@@ -1953,16 +1978,22 @@ export async function saveReconcileProgress(
 ): Promise<{ error?: string }> {
   const business = await requireEditableBusiness();
   await checkReferences(business.id, { line: [...clearedLineIds, ...unclearedLineIds] });
-  await prisma.$transaction([
-    prisma.journalLine.updateMany({
-      where: { id: { in: clearedLineIds }, cleared: { not: "RECONCILED" } },
+  await prisma.$transaction(async (tx) => {
+    const checked = await tx.journalLine.updateMany({
+      where: { id: { in: clearedLineIds }, cleared: "NONE" },
       data: { cleared: "CLEARED" },
-    }),
-    prisma.journalLine.updateMany({
+    });
+    const unchecked = await tx.journalLine.updateMany({
       where: { id: { in: unclearedLineIds }, cleared: "CLEARED" },
       data: { cleared: "NONE" },
-    }),
-  ]);
+    });
+    if (checked.count + unchecked.count === 0) return;
+    const line = await tx.journalLine.findFirstOrThrow({
+      where: { id: { in: [...clearedLineIds, ...unclearedLineIds] } },
+      select: { accountId: true },
+    });
+    await recordChecked(tx, business.id, line.accountId, checked.count, unchecked.count);
+  });
   revalidatePath("/reconcile");
   revalidatePath("/transactions");
   return {};
@@ -2002,24 +2033,25 @@ export async function finishReconciliation(input: {
       error: `Difference is not zero: cleared balance is ${beginning + clearedSum} vs statement ${input.endingBalance}`,
     };
   }
-  const reconciliation = await prisma.reconciliation.create({
-    data: {
-      businessId: business.id,
-      accountId: input.accountId,
-      statementDate: parseDate(input.statementDate),
-      endingBalance: input.endingBalance,
-    },
-  });
-  await prisma.$transaction([
-    prisma.journalLine.updateMany({
+  await auditedCreate("reconciliation", async (tx) => {
+    const reconciliation = await tx.reconciliation.create({
+      data: {
+        businessId: business.id,
+        accountId: input.accountId,
+        statementDate: parseDate(input.statementDate),
+        endingBalance: input.endingBalance,
+      },
+    });
+    await tx.journalLine.updateMany({
       where: { id: { in: input.clearedLineIds } },
       data: { cleared: "RECONCILED", reconciliationId: reconciliation.id },
-    }),
-    prisma.journalLine.updateMany({
+    });
+    await tx.journalLine.updateMany({
       where: { id: { in: input.unclearedLineIds }, cleared: "CLEARED" },
       data: { cleared: "NONE" },
-    }),
-  ]);
+    });
+    return reconciliation;
+  });
   revalidatePath("/reconcile");
   revalidatePath("/transactions");
   return {};
@@ -2029,13 +2061,13 @@ export async function finishReconciliation(input: {
 export async function undoReconciliation(formData: FormData) {
   const id = str(formData, "id");
   await requireEditRecord("reconciliation", id);
-  await prisma.$transaction([
-    prisma.journalLine.updateMany({
+  await audited("reconciliation", id, async (tx) => {
+    await tx.journalLine.updateMany({
       where: { reconciliationId: id },
       data: { cleared: "CLEARED", reconciliationId: null },
-    }),
-    prisma.reconciliation.delete({ where: { id } }),
-  ]);
+    });
+    await tx.reconciliation.delete({ where: { id } });
+  });
   revalidatePath("/reconcile");
   revalidatePath("/transactions");
 }
@@ -2055,12 +2087,15 @@ export async function deleteDocument(formData: FormData) {
     const { trashDriveFile } = await import("./google");
     await trashDriveFile(doc.driveFileId);
   }
-  await prisma.document.delete({ where: { id } });
+  await audited("document", id, (tx) => tx.document.delete({ where: { id } }));
   revalidatePath("/documents");
 }
 
 export async function disconnectGoogle() {
   await requireOwner();
-  await prisma.googleAuth.deleteMany({});
+  await prisma.$transaction(async (tx) => {
+    const { count } = await tx.googleAuth.deleteMany({});
+    if (count > 0) await recordOwnerEvent(tx, "Disconnected Google Drive");
+  });
   revalidatePath("/documents");
 }

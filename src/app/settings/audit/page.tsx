@@ -14,8 +14,8 @@ export default async function AuditLogPage() {
   return (
     <div className="flex max-w-5xl flex-col gap-4">
       <p className="text-sm text-zinc-500 dark:text-zinc-400">
-        Every change to a transaction — created, updated, voided, or deleted — is recorded here
-        (most recent first). Deleted transactions stay in the log even though the entry is gone.
+        The latest 200 changes to this business and its books: who made them, when, and what
+        changed. Deleted records stay in the log. Changes made before logins have no name.
       </p>
       <div className="card overflow-x-auto p-0">
         <AuditList events={withDiffs(events)} linkEntries />

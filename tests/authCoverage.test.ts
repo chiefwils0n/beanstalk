@@ -78,6 +78,28 @@ describe("sign-in checks", () => {
   });
 });
 
+describe("audit log", () => {
+  it("records every action that changes something", () => {
+    const quiet = [
+      "applyTransactionFilter", // only remembers a filter
+      "clearTransactionFilter",
+      "switchBusiness",
+      "previewImport", // only reads
+      "addImportRule", // these three go through saveImportRule
+      "createImportRule",
+      "updateImportRule",
+    ];
+    const logs = /\b(audited|auditedCreate|auditedIn|recordEntryAudit|recordChecked|recordOwnerEvent|postOccurrence|runDueRecurring)\(/;
+    const silent = exportedFunctions("src/lib/actions.ts").filter(([, body]) => !logs.test(body.split("\n}\n")[0]));
+    expect(silent.map(([name]) => name).sort()).toEqual(quiet.sort());
+    expect(read("src/lib/actions.ts")).toMatch(/async function saveImportRule[\s\S]*?audited\("importRule"/);
+  });
+  it("is written in the same transaction as the change", () => {
+    const direct = read("src/lib/actions.ts").match(/\bprisma\.\w+\.(create|update|delete|upsert)\w*\(/g);
+    expect(direct).toEqual(["prisma.contactType.createMany("]); // the two starter types of a new business
+  });
+});
+
 describe("business checks", () => {
   it("cover every page that loads one record by its id", () => {
     const pages = files.filter((f) => f.endsWith("page.tsx") && /\.findUnique(OrThrow)?\(/.test(read(f)));
