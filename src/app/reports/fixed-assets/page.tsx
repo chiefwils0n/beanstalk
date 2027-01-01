@@ -21,7 +21,7 @@ export default async function FixedAssetsReportPage({
     value === 0 ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400";
 
   return (
-    <div className="flex flex-col gap-6">
+    <div data-report-width="wide" className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
           <Link href="/reports" className="text-sm text-emerald-600 hover:underline">

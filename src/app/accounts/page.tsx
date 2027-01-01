@@ -88,7 +88,7 @@ export default async function AccountsPage() {
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex max-w-5xl flex-col gap-6">
       <div className="flex items-center justify-between">
         <h1 className="page-title">Chart of Accounts</h1>
         <Link href="/accounts/new" className="btn btn-primary">

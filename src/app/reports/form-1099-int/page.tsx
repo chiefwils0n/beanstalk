@@ -19,7 +19,7 @@ export default async function Form1099IntPage({
   const payerIncomplete = !business.taxId || !business.address || !business.city || !business.state || !business.zip;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div data-report-width="wide" className="flex flex-col gap-6">
       <div>
         <Link href="/reports" className="text-sm text-emerald-600 hover:underline">
           ← Reports

@@ -55,7 +55,7 @@ export default async function GeneralLedgerPage({
   const hasContacts = contacts.length > 0;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div data-report-width="full" className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
           <Link href="/reports" className="text-sm text-emerald-600 hover:underline">

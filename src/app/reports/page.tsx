@@ -42,7 +42,7 @@ function ReportRow({ report, hover }: { report: ReportLink; hover: string }) {
 export default async function ReportsPage() {
   await requireBusiness();
   return (
-    <div className="flex max-w-4xl flex-col gap-3">
+    <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h1 className="page-title">Reports</h1>
         <nav aria-label="Report sections" className="flex flex-wrap gap-2">
