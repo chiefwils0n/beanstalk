@@ -66,7 +66,7 @@ export default async function NewTransactionPage({
         contacts={flattenContacts(contacts)}
         defaultDate={toDateInput(todayUTC())}
         initial={source ? duplicateDraft(source, todayUTC()) : undefined}
-        cancelHref={source ? `/transactions/${source.id}` : undefined}
+        cancelHref={source ? `/transactions/${source.id}` : "/transactions"}
       />
     </div>
   );
