@@ -1,0 +1,88 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { isPublicPath, safeNext } from "../src/lib/authPaths";
+
+// Fails when a new page, server action or API route forgets its sign-in check.
+
+const files = (readdirSync("src", { recursive: true }) as string[]).map((f) => join("src", f));
+const read = (file: string) => readFileSync(file, "utf8");
+
+/** Exported functions of a file, as [name, source up to the next export]. */
+function exportedFunctions(file: string): [string, string][] {
+  return read(file)
+    .split(/^export async function /m)
+    .slice(1)
+    .map((chunk) => [chunk.match(/^\w+/)![0], chunk]);
+}
+
+const GUARD = /await (requireUser|requireBusiness|getActiveBusiness|requireSession|requireVerified|verifiedDownload)\(/;
+
+describe("sign-in checks", () => {
+  it("guard every server action before it does anything", () => {
+    const actionFiles = files.filter((f) => /\.tsx?$/.test(f) && /^\s*["']use server["']/m.test(read(f)));
+    expect(actionFiles.sort()).toEqual(["src/lib/actions.ts", "src/lib/authActions.ts"]);
+
+    const actions = exportedFunctions("src/lib/actions.ts");
+    expect(actions.length).toBeGreaterThan(60);
+    const unguarded = actions.filter(([, body]) => !/\{\n  await requireUser\(\);\n/.test(body));
+    expect(unguarded.map(([name]) => name)).toEqual([]);
+    expect(read("src/lib/actions.ts")).not.toMatch(/^export (const|let|default|function)/m);
+  });
+
+  it("leave only the sign-in and setup steps open", () => {
+    const open = exportedFunctions("src/lib/authActions.ts").filter(
+      ([, body]) => !/await require(Session|Verified)\(/.test(body)
+    );
+    expect(open.map(([name]) => name).sort()).toEqual([
+      "cancelSignInAction",
+      "finishSetupAction",
+      "logoutAction",
+      "setupPasswordAction",
+      "signInAction",
+      "signInCodeAction",
+    ]);
+  });
+
+  it("guard every API route", () => {
+    const routes = files.filter((f) => f.endsWith("route.ts"));
+    expect(routes.length).toBeGreaterThan(5);
+    const unguarded = routes.flatMap((f) =>
+      exportedFunctions(f)
+        .filter(([, body]) => !GUARD.test(body))
+        .map(([name]) => [f, name].join(" "))
+    );
+    expect(unguarded).toEqual([]);
+  });
+
+  it("guard every page that isn't public", () => {
+    const open = files.filter((f) => f.endsWith("page.tsx") && !GUARD.test(read(f)));
+    expect(open.sort()).toEqual([
+      "src/app/login/page.tsx",
+      "src/app/settings/page.tsx", // only redirects
+      "src/app/setup/[token]/page.tsx",
+    ]);
+  });
+});
+
+describe("paths", () => {
+  it("only sign-in and setup are public", () => {
+    expect(["/login", "/setup/abc"].every(isPublicPath)).toBe(true);
+    expect(["/", "/login/x", "/loginx", "/setup", "/setup/a/b", "/api/backup"].some(isPublicPath)).toBe(false);
+  });
+  it("return only to pages inside the app", () => {
+    expect(safeNext("/reports?year=2026")).toBe("/reports?year=2026");
+    const bad = [
+      null,
+      "",
+      "https://evil.example",
+      "//evil.example",
+      "/\\evil.example",
+      "/\t/evil.example",
+      "/.//evil.example",
+      "javascript:alert(1)",
+      "/login",
+    ];
+    for (const next of bad) expect(safeNext(next)).toBe("/");
+  });
+});

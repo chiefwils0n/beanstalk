@@ -1,16 +1,49 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { authEnabled, SESSION_COOKIE, verifySession } from "./lib/auth";
+import { prisma } from "./lib/db";
+import { authRequired, readSession, touchSession } from "./lib/authCore";
+import { SESSION_COOKIE } from "./lib/authCookies";
+import { isPublicPath, safeNext } from "./lib/authPaths";
+import { BARE_HEADER } from "./lib/bare";
 
-// Gate every request behind the single-password session when AUTH_PASSWORD is
-// set. /login (and its server action) is excluded via the matcher below.
+// The front door: every request needs a session once logins are on. Pages,
+// actions and API routes check again for themselves (see lib/auth.ts).
 export async function proxy(request: NextRequest) {
-  if (!authEnabled()) return NextResponse.next();
-  const token = request.cookies.get(SESSION_COOKIE)?.value;
-  if (await verifySession(token)) return NextResponse.next();
-  return NextResponse.redirect(new URL("/login", request.url));
+  const { pathname, search } = request.nextUrl;
+  const headers = new Headers(request.headers);
+  headers.delete(BARE_HEADER);
+  if (isPublicPath(pathname)) {
+    headers.set(BARE_HEADER, "1");
+    return NextResponse.next({ request: { headers } });
+  }
+
+  const session = await readSession(prisma, request.cookies.get(SESSION_COOKIE)?.value);
+  if (session) {
+    await touchSession(prisma, session);
+    return NextResponse.next({ request: { headers } });
+  }
+  if (!(await authRequired(prisma))) return NextResponse.next({ request: { headers } });
+
+  if (request.headers.has("next-action")) {
+    // A form sent after the session ended. Next's client follows this header, as
+    // it does for redirect() in an action, and lands back on the page afterwards.
+    return new NextResponse(null, {
+      headers: {
+        "x-action-redirect": `/login?next=${encodeURIComponent(safeNext(pathname + search))};push`,
+        "content-type": "text/plain",
+      },
+    });
+  }
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return NextResponse.json({ error: "You've been signed out. Sign in and try again." }, { status: 401 });
+  }
+  const login = request.nextUrl.clone();
+  login.pathname = "/login";
+  login.search = "";
+  if (pathname !== "/" && !pathname.startsWith("/api/")) login.searchParams.set("next", pathname + search);
+  return NextResponse.redirect(login);
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|login).*)"],
+  matcher: ["/((?!_next/static/|favicon.ico$).*)"],
 };

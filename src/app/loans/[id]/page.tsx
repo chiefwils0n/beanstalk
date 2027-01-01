@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "../../../lib/db";
+import { requireUser } from "../../../lib/auth";
 import { loanState, derivePayments, totalInterest } from "../../../lib/loans";
 import { deleteLoan, deleteLoanPayment, closeLoan, reopenLoan } from "../../../lib/actions";
 import { formatMoney, formatDate, toDateInput, todayUTC } from "../../../lib/money";
@@ -10,6 +11,7 @@ import { LoanWhatIf } from "../../../components/LoanWhatIf";
 import { ConfirmButton } from "../../../components/ConfirmButton";
 
 export default async function LoanPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireUser();
   const { id } = await params;
   const loan = await prisma.loan.findUnique({
     where: { id },

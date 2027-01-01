@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
+import { requireUser } from "../../../../lib/auth";
 import { getOAuthClient, isGoogleConfigured, DRIVE_SCOPES } from "../../../../lib/google";
 
 export async function GET() {
+  await requireUser();
   if (!isGoogleConfigured()) {
     return NextResponse.json(
       { error: "Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env" },

@@ -42,7 +42,7 @@ export default async function BackupSettingsPage() {
           </p>
         </div>
         <div>
-          <a href="/api/backup" download className="btn btn-primary">
+          <a href="/api/backup" className="btn btn-primary">
             ⬇ Download backup
           </a>
         </div>

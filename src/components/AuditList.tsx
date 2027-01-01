@@ -9,6 +9,7 @@ type AuditEventRow = {
   amount: number;
   entryId: string | null;
   createdAt: Date;
+  userName?: string | null;
   changes?: AuditChange[];
 };
 
@@ -43,6 +44,7 @@ export function AuditList({
             </td>
             <td className="td whitespace-nowrap text-zinc-500 dark:text-zinc-400">
               {e.createdAt.toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}
+              {e.userName && <div className="text-xs">by {e.userName}</div>}
             </td>
             <td className="td">
               {linkEntries && e.entryId && e.action !== "DELETED" ? (

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "../../../lib/db";
+import { mayViewSensitive, requireUser } from "../../../lib/auth";
 import { updateContact } from "../../../lib/actions";
 import { formatMoney, formatDate } from "../../../lib/money";
 import { ContactFields } from "../../../components/ContactFields";
@@ -8,13 +9,15 @@ import { openTaxId, taxIdKeyState } from "../../../lib/taxIdCrypto";
 import { tint } from "../../../lib/tint";
 
 export default async function ContactPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireUser();
   const { id } = await params;
   const contact = await prisma.contact.findUnique({
     where: { id },
     include: { type: true, children: true, parent: true },
   });
   if (!contact) notFound();
-  const taxId = openTaxId(contact.taxId);
+  const taxIdHidden = !!contact.taxId && !(await mayViewSensitive());
+  const taxId = taxIdHidden ? { value: null, locked: false } : openTaxId(contact.taxId);
   const taxIdEncrypted = taxIdKeyState().key !== null;
 
   const [types, siblings, lines, invoices] = await Promise.all([
@@ -82,6 +85,7 @@ export default async function ContactPage({ params }: { params: Promise<{ id: st
             parents={siblings.map((s) => ({ id: s.id, name: s.name }))}
             taxId={taxId.value ?? ""}
             taxIdLocked={taxId.locked}
+            taxIdHidden={taxIdHidden}
             taxIdEncrypted={taxIdEncrypted}
           />
           <button className="btn btn-primary mt-4">Save</button>

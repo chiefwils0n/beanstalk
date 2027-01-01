@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Script from "next/script";
-import { cookies } from "next/headers";
+import { headers } from "next/headers";
 import "./globals.css";
 import { THEME_INIT_SCRIPT } from "../lib/theme";
-import { authEnabled, SESSION_COOKIE, verifySession } from "../lib/auth";
+import { authEnabled, currentSession } from "../lib/auth";
+import { BARE_HEADER } from "../lib/bare";
 import { Sidebar } from "../components/Sidebar";
 
 const geistSans = Geist({
@@ -27,9 +28,10 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // Show the app shell only when authenticated; otherwise (the /login screen)
-  // render the page bare — no sidebar, no business data leaked behind it.
-  const authed = !authEnabled() || (await verifySession((await cookies()).get(SESSION_COOKIE)?.value));
+  // Show the app shell only to signed-in users; the sign-in and setup screens
+  // render bare — no sidebar, no business data behind them.
+  const bare = (await headers()).has(BARE_HEADER);
+  const authed = !bare && (!!(await currentSession()) || !(await authEnabled()));
 
   return (
     <html

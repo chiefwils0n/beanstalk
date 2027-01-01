@@ -2,6 +2,7 @@ import { readFile, unlink } from "fs/promises";
 import { join } from "path";
 import { tmpdir } from "os";
 import { prisma } from "../../../lib/db";
+import { verifiedDownload } from "../../../lib/auth";
 
 /**
  * Stream a consistent SQLite snapshot of the whole database as a download.
@@ -10,6 +11,8 @@ import { prisma } from "../../../lib/db";
  * live .db, which can capture a torn write.
  */
 export async function GET() {
+  const prompt = await verifiedDownload("/settings/backup");
+  if (prompt) return prompt;
   const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
   const tmp = join(tmpdir(), `beanstalk-backup-${stamp}-${process.pid}.db`);
   try {

@@ -4,6 +4,7 @@ import { prisma } from "../../../lib/db";
 import { interestPaidByPayee } from "../../../lib/reports";
 import { fillForm1099Int, loadForm1099IntTemplate } from "../../../lib/form1099IntPdf";
 import { prepareForm1099Int } from "../../../lib/form1099IntPrep";
+import { verifiedDownload } from "../../../lib/auth";
 
 /** A filled-in Form 1099-INT (Copy B, Copy 2, Copy 1) for one payee and year. */
 export async function GET(request: NextRequest) {
@@ -11,6 +12,10 @@ export async function GET(request: NextRequest) {
   if (!business) return NextResponse.json({ error: "No business" }, { status: 400 });
 
   const params = request.nextUrl.searchParams;
+  if (params.get("truncate") !== "1") {
+    const prompt = await verifiedDownload("/reports/form-1099-int"); // shows the full tax ID
+    if (prompt) return prompt;
+  }
   const year = Number(params.get("year"));
   const contactId = params.get("contact") ?? "";
   if (!Number.isInteger(year) || year < 1990 || year > 2100) {

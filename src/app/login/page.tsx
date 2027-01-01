@@ -1,36 +1,41 @@
 import { redirect } from "next/navigation";
-import { loginAction } from "../../lib/actions";
-import { authEnabled } from "../../lib/auth";
+import { cookies } from "next/headers";
+import { AuthCard } from "../../components/AuthCard";
+import { CodeForm, SignInForm } from "../../components/AuthForms";
+import { authEnabled, currentSession } from "../../lib/auth";
+import { cancelSignInAction } from "../../lib/authActions";
+import { LOGIN_COOKIE } from "../../lib/authCookies";
+import { findPending } from "../../lib/authCore";
+import { safeNext } from "../../lib/authPaths";
+import { prisma } from "../../lib/db";
+
+export const metadata = { title: "Sign in · Beanstalk" };
 
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ next?: string; expired?: string }>;
 }) {
-  // If auth isn't configured there's nothing to log into.
-  if (!authEnabled()) redirect("/");
-  const { error } = await searchParams;
+  const sp = await searchParams;
+  const next = safeNext(sp.next);
+  if (!(await authEnabled()) || (await currentSession())) redirect(next);
 
+  if (await findPending(prisma, (await cookies()).get(LOGIN_COOKIE)?.value)) {
+    return (
+      <AuthCard>
+        <CodeForm next={next} purpose="sign-in" />
+        <form action={cancelSignInAction} className="text-center">
+          <button className="text-sm text-zinc-500 underline dark:text-zinc-400">Start over</button>
+        </form>
+      </AuthCard>
+    );
+  }
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
-      <form action={loginAction} className="card flex w-full max-w-sm flex-col gap-4">
-        <div className="flex items-center gap-2 text-lg font-bold">
-          <span className="text-emerald-700 dark:text-emerald-600">🌱</span> Beanstalk
-        </div>
-        <div>
-          <label className="label">Password</label>
-          <input
-            type="password"
-            name="password"
-            autoFocus
-            required
-            autoComplete="current-password"
-            className="input"
-          />
-        </div>
-        {error && <p className="text-sm text-red-600 dark:text-red-400">Incorrect password.</p>}
-        <button className="btn btn-primary">Sign in</button>
-      </form>
-    </div>
+    <AuthCard>
+      {sp.expired && (
+        <p className="text-sm text-amber-700 dark:text-amber-400">That took too long. Please sign in again.</p>
+      )}
+      <SignInForm next={next} />
+    </AuthCard>
   );
 }

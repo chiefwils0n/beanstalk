@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { prisma } from "./db";
 import { BUSINESS_COOKIE, TXN_FILTER_COOKIE, requireBusiness } from "./business";
-import { checkPassword, createSession, SESSION_COOKIE, SESSION_TTL_MS } from "./auth";
+import { currentActor, requireUser } from "./auth";
 import { seedChartOfAccounts } from "./coa";
 import { parseDate, parseMoney, toDateInput } from "./money";
 import { postOccurrence, runDueRecurring, advanceDate } from "./recurring";
@@ -47,6 +47,7 @@ async function assertUnlocked(businessId: string, dates: Date[]) {
 
 /** Set (or clear) the date the books are closed through. */
 export async function setLockDate(formData: FormData) {
+  await requireUser();
   const business = await requireBusiness();
   const value = str(formData, "lockDate");
   await prisma.business.update({
@@ -56,35 +57,13 @@ export async function setLockDate(formData: FormData) {
   revalidatePath("/settings/closing");
 }
 
-// ----------------------------------------------------------------------- auth
-
-/** Verify the password and start a session; bounce back on failure. */
-export async function loginAction(formData: FormData) {
-  if (!checkPassword(String(formData.get("password") ?? ""))) {
-    redirect("/login?error=1");
-  }
-  // No Secure flag: self-hosted instances are commonly served over plain HTTP
-  // (localhost / VPN). httpOnly + SameSite=Lax are the protections that apply.
-  (await cookies()).set(SESSION_COOKIE, await createSession(), {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge: Math.floor(SESSION_TTL_MS / 1000),
-  });
-  redirect("/");
-}
-
-export async function logoutAction() {
-  (await cookies()).delete(SESSION_COOKIE);
-  redirect("/login");
-}
-
 // ------------------------------------------------------ transactions filter
 
 const TXN_FILTER_FIELDS = ["period", "n", "from", "to", "account", "subaccounts", "class", "contact", "tag", "amount", "q"];
 
 /** Apply (and remember) the Transactions filter; persists until cleared. */
 export async function applyTransactionFilter(formData: FormData) {
+  await requireUser();
   const params = new URLSearchParams();
   for (const key of TXN_FILTER_FIELDS) {
     const value = str(formData, key);
@@ -99,6 +78,7 @@ export async function applyTransactionFilter(formData: FormData) {
 
 /** Forget the saved Transactions filter and show everything. */
 export async function clearTransactionFilter() {
+  await requireUser();
   (await cookies()).delete(TXN_FILTER_COOKIE);
   redirect("/transactions");
 }
@@ -106,6 +86,7 @@ export async function clearTransactionFilter() {
 // ---------------------------------------------------------------- businesses
 
 export async function createBusiness(formData: FormData) {
+  await requireUser();
   const name = str(formData, "name");
   if (!name) throw new Error("Business name is required");
   const business = await prisma.business.create({
@@ -129,6 +110,7 @@ export async function createBusiness(formData: FormData) {
 }
 
 export async function updateBusiness(id: string, formData: FormData) {
+  await requireUser();
   await prisma.business.update({
     where: { id },
     data: {
@@ -148,6 +130,7 @@ export async function updateBusiness(id: string, formData: FormData) {
 }
 
 export async function deleteBusiness(formData: FormData) {
+  await requireUser();
   const id = str(formData, "id");
   await prisma.business.delete({ where: { id } });
   (await cookies()).delete(BUSINESS_COOKIE);
@@ -156,6 +139,7 @@ export async function deleteBusiness(formData: FormData) {
 }
 
 export async function switchBusiness(id: string) {
+  await requireUser();
   const business = await prisma.business.findUniqueOrThrow({ where: { id } });
   (await cookies()).set(BUSINESS_COOKIE, business.id, { maxAge: 60 * 60 * 24 * 365 });
   revalidatePath("/", "layout");
@@ -165,6 +149,7 @@ export async function switchBusiness(id: string) {
 // ------------------------------------------------------------------ accounts
 
 export async function createAccount(formData: FormData) {
+  await requireUser();
   const business = await requireBusiness();
   const name = str(formData, "name");
   const type = str(formData, "type");
@@ -190,6 +175,7 @@ export async function createAccount(formData: FormData) {
 }
 
 export async function updateAccount(id: string, formData: FormData) {
+  await requireUser();
   const account = await prisma.account.findUniqueOrThrow({ where: { id } });
   const parentId = str(formData, "parentId") || null;
   if (parentId === id) throw new Error("An account cannot be its own parent");
@@ -216,6 +202,7 @@ export async function updateAccount(id: string, formData: FormData) {
 }
 
 export async function setAccountArchived(formData: FormData) {
+  await requireUser();
   const id = str(formData, "id");
   const archived = str(formData, "archived") === "true";
   await prisma.account.update({ where: { id }, data: { isArchived: archived } });
@@ -223,6 +210,7 @@ export async function setAccountArchived(formData: FormData) {
 }
 
 export async function deleteAccount(formData: FormData) {
+  await requireUser();
   const id = str(formData, "id");
   const [lineCount, childCount] = await Promise.all([
     prisma.journalLine.count({ where: { accountId: id } }),
@@ -237,6 +225,7 @@ export async function deleteAccount(formData: FormData) {
 // ---------------------------------------------------------------------- tags
 
 export async function createTag(formData: FormData) {
+  await requireUser();
   const business = await requireBusiness();
   const name = str(formData, "name");
   if (!name) throw new Error("Tag name is required");
@@ -247,6 +236,7 @@ export async function createTag(formData: FormData) {
 }
 
 export async function updateTag(formData: FormData) {
+  await requireUser();
   const id = str(formData, "id");
   await prisma.tag.update({
     where: { id },
@@ -256,6 +246,7 @@ export async function updateTag(formData: FormData) {
 }
 
 export async function deleteTag(formData: FormData) {
+  await requireUser();
   await prisma.tag.delete({ where: { id: str(formData, "id") } });
   revalidatePath("/settings/tags");
 }
@@ -263,6 +254,7 @@ export async function deleteTag(formData: FormData) {
 // ------------------------------------------------------------------- classes
 
 export async function createClass(formData: FormData) {
+  await requireUser();
   const business = await requireBusiness();
   const name = str(formData, "name");
   if (!name) throw new Error("Class name is required");
@@ -272,6 +264,7 @@ export async function createClass(formData: FormData) {
 }
 
 export async function updateClass(formData: FormData) {
+  await requireUser();
   const id = str(formData, "id");
   const name = str(formData, "name");
   if (!name) throw new Error("Class name is required");
@@ -282,6 +275,7 @@ export async function updateClass(formData: FormData) {
 }
 
 export async function deleteClass(formData: FormData) {
+  await requireUser();
   // Lines keep their data; classId is nulled out by the relation's SetNull.
   await prisma.class.delete({ where: { id: str(formData, "id") } });
   revalidatePath("/settings/classes");
@@ -300,12 +294,14 @@ function partnerData(formData: FormData) {
 }
 
 export async function createPartner(formData: FormData) {
+  await requireUser();
   const business = await requireBusiness();
   await prisma.partner.create({ data: { businessId: business.id, ...partnerData(formData) } });
   revalidatePath("/settings/partners");
 }
 
 export async function updatePartner(formData: FormData) {
+  await requireUser();
   const business = await requireBusiness();
   await prisma.partner.updateMany({
     where: { id: str(formData, "id"), businessId: business.id },
@@ -315,6 +311,7 @@ export async function updatePartner(formData: FormData) {
 }
 
 export async function deletePartner(formData: FormData) {
+  await requireUser();
   const business = await requireBusiness();
   await prisma.partner.deleteMany({ where: { id: str(formData, "id"), businessId: business.id } });
   revalidatePath("/settings/partners");
@@ -324,6 +321,7 @@ export async function deletePartner(formData: FormData) {
 
 /** Create a fixed asset, or update it when the form carries an id. */
 export async function saveFixedAsset(formData: FormData) {
+  await requireUser();
   const business = await requireBusiness();
   const name = str(formData, "name");
   if (!name) throw new Error("Asset name is required");
@@ -353,6 +351,7 @@ export async function saveFixedAsset(formData: FormData) {
 }
 
 export async function deleteFixedAsset(formData: FormData) {
+  await requireUser();
   const business = await requireBusiness();
   await prisma.fixedAsset.deleteMany({ where: { id: str(formData, "id"), businessId: business.id } });
   revalidatePath("/settings/fixed-assets");
@@ -430,11 +429,20 @@ async function recordEntryAudit(
     })),
   });
   await db.auditEvent.create({
-    data: { businessId: entry.businessId, entryId: entry.id, action, memo: entry.memo, amount, detail },
+    data: {
+      businessId: entry.businessId,
+      entryId: entry.id,
+      action,
+      memo: entry.memo,
+      amount,
+      detail,
+      ...(await currentActor(db)),
+    },
   });
 }
 
 export async function createEntry(input: EntryInput): Promise<{ error?: string; id?: string }> {
+  await requireUser();
   const business = await requireBusiness();
   const result = validateEntry(input);
   if ("error" in result) return { error: result.error };
@@ -461,6 +469,7 @@ const RECONCILED_EDIT_MESSAGE =
   "This transaction is part of a completed reconciliation and can't be changed. Undo the reconciliation first (Reconcile → Past reconciliations → Undo).";
 
 export async function updateEntry(id: string, input: EntryInput): Promise<{ error?: string }> {
+  await requireUser();
   const result = validateEntry(input);
   if ("error" in result) return { error: result.error };
   // Editing recreates the lines, which would wipe reconcile status. Reconciled
@@ -515,6 +524,7 @@ async function assertNotReconciled(entryId: string) {
 }
 
 export async function voidEntry(formData: FormData) {
+  await requireUser();
   const id = str(formData, "id");
   await assertNotReconciled(id);
   await prisma.journalEntry.update({ where: { id }, data: { status: "VOID" } });
@@ -525,6 +535,7 @@ export async function voidEntry(formData: FormData) {
 }
 
 export async function deleteEntry(formData: FormData) {
+  await requireUser();
   const id = str(formData, "id");
   await assertNotReconciled(id);
   const captured = await prisma.journalEntry.findUnique({ where: { id }, include: ENTRY_AUDIT_INCLUDE });
@@ -561,6 +572,7 @@ export async function previewImport(
   accountId: string,
   rows: ImportPreviewRow[]
 ): Promise<ImportPreview | { error: string }> {
+  await requireUser();
   const business = await requireBusiness();
   if (rows.length > MAX_IMPORT_ROWS) return { error: `Too many rows — import at most ${MAX_IMPORT_ROWS} at a time` };
   if (rows.some((r) => !ISO_DATE.test(r.date) || !Number.isSafeInteger(r.amount))) return { error: "Invalid row data" };
@@ -670,10 +682,12 @@ async function saveImportRule(input: {
 
 /** Add a rule from the import review screen. */
 export async function addImportRule(input: { match: string; categoryAccountId: string }) {
+  await requireUser();
   return saveImportRule(input);
 }
 
 export async function createImportRule(formData: FormData) {
+  await requireUser();
   const result = await saveImportRule({
     match: str(formData, "match"),
     categoryAccountId: str(formData, "categoryAccountId"),
@@ -682,6 +696,7 @@ export async function createImportRule(formData: FormData) {
 }
 
 export async function updateImportRule(formData: FormData) {
+  await requireUser();
   const result = await saveImportRule({
     id: str(formData, "id"),
     match: str(formData, "match"),
@@ -691,6 +706,7 @@ export async function updateImportRule(formData: FormData) {
 }
 
 export async function deleteImportRule(formData: FormData) {
+  await requireUser();
   const business = await requireBusiness();
   await prisma.importRule.deleteMany({ where: { id: str(formData, "id"), businessId: business.id } });
   revalidatePath("/settings/import-rules");
@@ -727,6 +743,7 @@ export async function importTransactions(input: {
   clearLineIds?: string[];
   savedMapping?: string;
 }): Promise<{ error?: string; imported?: number; cleared?: number; loanPayments?: number }> {
+  await requireUser();
   const business = await requireBusiness();
   const { accountId, rows } = input;
   const clearLineIds = (input.clearLineIds ?? []).filter((id) => typeof id === "string").slice(0, MAX_IMPORT_ROWS);
@@ -906,6 +923,7 @@ async function taxIdForStorage(plain: string | null): Promise<string | null> {
 }
 
 export async function createContact(formData: FormData) {
+  await requireUser();
   const business = await requireBusiness();
   const data = contactData(formData);
   if (!data.name) throw new Error("Provide a display name, company, or first/last name");
@@ -917,6 +935,7 @@ export async function createContact(formData: FormData) {
 }
 
 export async function updateContact(id: string, formData: FormData) {
+  await requireUser();
   const data = contactData(formData);
   if (!data.name) throw new Error("Provide a display name, company, or first/last name");
   if (data.parentId === id) throw new Error("A contact cannot be its own parent");
@@ -934,6 +953,7 @@ export async function updateContact(id: string, formData: FormData) {
 // -------------------------------------------------------------- contact types
 
 export async function createContactType(formData: FormData) {
+  await requireUser();
   const business = await requireBusiness();
   const name = str(formData, "name");
   if (!name) throw new Error("Type name is required");
@@ -945,6 +965,7 @@ export async function createContactType(formData: FormData) {
 }
 
 export async function updateContactType(formData: FormData) {
+  await requireUser();
   const id = str(formData, "id");
   const name = str(formData, "name");
   if (!name) throw new Error("Type name is required");
@@ -957,6 +978,7 @@ export async function updateContactType(formData: FormData) {
 }
 
 export async function deleteContactType(formData: FormData) {
+  await requireUser();
   // Contacts keep their data; typeId is nulled via SetNull.
   await prisma.contactType.delete({ where: { id: str(formData, "id") } });
   revalidatePath("/settings/contact-types");
@@ -964,6 +986,7 @@ export async function deleteContactType(formData: FormData) {
 }
 
 export async function deleteContact(formData: FormData) {
+  await requireUser();
   const id = str(formData, "id");
   const invoiceCount = await prisma.invoice.count({ where: { customerId: id } });
   if (invoiceCount > 0)
@@ -995,6 +1018,7 @@ export type InvoiceInput = {
 };
 
 export async function createInvoice(input: InvoiceInput): Promise<{ error?: string; id?: string }> {
+  await requireUser();
   const business = await requireBusiness();
   const items = input.items.filter((i) => i.accountId && i.quantity > 0 && i.unitPrice > 0);
   if (items.length === 0) return { error: "An invoice needs at least one line item" };
@@ -1055,6 +1079,7 @@ async function getReceivableAccount(businessId: string) {
 
 /** Mark a draft invoice as sent and post the receivable to the ledger. */
 export async function sendInvoice(formData: FormData) {
+  await requireUser();
   const id = str(formData, "id");
   const invoice = await prisma.invoice.findUniqueOrThrow({
     where: { id },
@@ -1094,6 +1119,7 @@ export async function recordInvoicePayment(
   invoiceId: string,
   input: { date: string; accountId: string; amount: number }
 ): Promise<{ error?: string }> {
+  await requireUser();
   const invoice = await prisma.invoice.findUniqueOrThrow({
     where: { id: invoiceId },
     include: { customer: true },
@@ -1128,6 +1154,7 @@ export async function recordInvoicePayment(
 }
 
 export async function invoicePaidAmount(invoiceId: string, receivableId: string): Promise<number> {
+  await requireUser();
   const result = await prisma.journalLine.aggregate({
     where: { accountId: receivableId, entry: { invoiceId, status: "POSTED" } },
     _sum: { credit: true },
@@ -1145,6 +1172,7 @@ async function assertEntriesUnlocked(where: Prisma.JournalEntryWhereInput) {
 }
 
 export async function voidInvoice(formData: FormData) {
+  await requireUser();
   const id = str(formData, "id");
   await assertEntriesUnlocked({ invoiceId: id });
   await prisma.$transaction([
@@ -1156,6 +1184,7 @@ export async function voidInvoice(formData: FormData) {
 }
 
 export async function deleteInvoice(formData: FormData) {
+  await requireUser();
   const id = str(formData, "id");
   const invoice = await prisma.invoice.findUniqueOrThrow({ where: { id } });
   if (invoice.status !== "DRAFT" && invoice.status !== "VOID")
@@ -1183,6 +1212,7 @@ export type RecurringInput = {
 };
 
 export async function createRecurring(input: RecurringInput): Promise<{ error?: string }> {
+  await requireUser();
   const business = await requireBusiness();
   if (!input.name.trim()) return { error: "Name is required" };
   const lines = input.lines
@@ -1213,6 +1243,7 @@ export async function updateRecurring(
   id: string,
   input: RecurringInput
 ): Promise<{ error?: string }> {
+  await requireUser();
   if (!input.name.trim()) return { error: "Name is required" };
   const lines = input.lines
     .filter((l) => l.accountId && (l.debit !== 0 || l.credit !== 0))
@@ -1242,6 +1273,7 @@ export async function updateRecurring(
 }
 
 export async function toggleRecurring(formData: FormData) {
+  await requireUser();
   const id = str(formData, "id");
   const recurring = await prisma.recurringTransaction.findUniqueOrThrow({ where: { id } });
   await prisma.recurringTransaction.update({
@@ -1252,12 +1284,14 @@ export async function toggleRecurring(formData: FormData) {
 }
 
 export async function deleteRecurring(formData: FormData) {
+  await requireUser();
   await prisma.recurringTransaction.delete({ where: { id: str(formData, "id") } });
   revalidatePath("/settings/recurring");
 }
 
 /** Post the next occurrence immediately and advance the schedule. */
 export async function postRecurringNow(formData: FormData) {
+  await requireUser();
   const id = str(formData, "id");
   const recurring = await prisma.recurringTransaction.findUniqueOrThrow({ where: { id } });
   await assertUnlocked(recurring.businessId, [recurring.nextRun]);
@@ -1274,6 +1308,7 @@ export async function postRecurringNow(formData: FormData) {
 }
 
 export async function runAllDueRecurring() {
+  await requireUser();
   const business = await requireBusiness();
   await runDueRecurring(business.id);
   revalidatePath("/settings/recurring");
@@ -1312,6 +1347,7 @@ async function findOrCreateAccount(
 }
 
 export async function createLoan(formData: FormData) {
+  await requireUser();
   const business = await requireBusiness();
   const name = str(formData, "name");
   if (!name) throw new Error("Loan name is required");
@@ -1404,6 +1440,7 @@ export async function createLoan(formData: FormData) {
 }
 
 export async function deleteLoan(formData: FormData) {
+  await requireUser();
   // Posted payment entries stay in the ledger (LoanPayment rows cascade away).
   await prisma.loan.delete({ where: { id: str(formData, "id") } });
   revalidatePath("/loans");
@@ -1412,6 +1449,7 @@ export async function deleteLoan(formData: FormData) {
 
 /** Close (satisfy/retire) a loan — keeps its history but stops payment tracking. */
 export async function closeLoan(formData: FormData) {
+  await requireUser();
   const id = str(formData, "id");
   await prisma.loan.update({
     where: { id },
@@ -1426,6 +1464,7 @@ export async function closeLoan(formData: FormData) {
 }
 
 export async function reopenLoan(formData: FormData) {
+  await requireUser();
   const id = str(formData, "id");
   await prisma.loan.update({
     where: { id },
@@ -1439,6 +1478,7 @@ export async function recordLoanPayment(
   loanId: string,
   input: { date: string; extra: number; principalOnly: boolean }
 ): Promise<{ error?: string }> {
+  await requireUser();
   const loan = await prisma.loan.findUniqueOrThrow({
     where: { id: loanId },
     include: { payments: { include: { entry: { include: { lines: true } } } } },
@@ -1495,6 +1535,7 @@ export async function recordLoanPayment(
 }
 
 export async function deleteLoanPayment(formData: FormData) {
+  await requireUser();
   const id = str(formData, "id");
   const payment = await prisma.loanPayment.findUniqueOrThrow({ where: { id } });
   if (payment.entryId) await assertNotReconciled(payment.entryId);
@@ -1618,6 +1659,7 @@ const billMemo = (number: string | null, vendorName: string) => `Bill${number ? 
  * bill date — so the expense lands in the period it belongs to, paid or not.
  */
 export async function createBill(input: BillInput): Promise<{ error?: string; id?: string }> {
+  await requireUser();
   const business = await requireBusiness();
   const draft = await draftBill(business, input);
   if ("error" in draft) return { error: draft.error };
@@ -1680,6 +1722,7 @@ export async function createBill(input: BillInput): Promise<{ error?: string; id
  * can't be changed — void the bill and enter it again for that.
  */
 export async function updateBill(billId: string, input: BillInput): Promise<{ error?: string; id?: string }> {
+  await requireUser();
   const business = await requireBusiness();
   const bill = await prisma.bill.findFirst({
     where: { id: billId, businessId: business.id },
@@ -1745,6 +1788,7 @@ export async function recordBillPayment(
   billId: string,
   input: { date: string; accountId: string; amount: number }
 ): Promise<{ error?: string }> {
+  await requireUser();
   const business = await requireBusiness();
   const bill = await prisma.bill.findFirst({
     where: { id: billId, businessId: business.id },
@@ -1795,6 +1839,7 @@ export async function recordBillPayment(
 
 /** Void a bill: its ledger entries (the bill and any payments) are voided too. */
 export async function voidBill(formData: FormData) {
+  await requireUser();
   const business = await requireBusiness();
   const id = str(formData, "id");
   const bill = await prisma.bill.findFirst({ where: { id, businessId: business.id } });
@@ -1824,6 +1869,7 @@ export async function voidBill(formData: FormData) {
 
 /** Remove a voided bill and its (already voided) ledger entries. */
 export async function deleteBill(formData: FormData) {
+  await requireUser();
   const business = await requireBusiness();
   const id = str(formData, "id");
   const bill = await prisma.bill.findFirst({ where: { id, businessId: business.id } });
@@ -1852,6 +1898,7 @@ export async function saveBudget(input: {
   year: number;
   cells: { accountId: string; month: number; amount: number }[];
 }): Promise<{ error?: string; saved?: number }> {
+  await requireUser();
   const business = await requireBusiness();
   const year = Math.round(Number(input.year));
   if (!Number.isInteger(year) || year < 1990 || year > 2200) return { error: "Invalid year" };
@@ -1889,6 +1936,7 @@ export async function saveReconcileProgress(
   clearedLineIds: string[],
   unclearedLineIds: string[]
 ): Promise<{ error?: string }> {
+  await requireUser();
   await prisma.$transaction([
     prisma.journalLine.updateMany({
       where: { id: { in: clearedLineIds }, cleared: { not: "RECONCILED" } },
@@ -1911,6 +1959,7 @@ export async function finishReconciliation(input: {
   clearedLineIds: string[];
   unclearedLineIds: string[];
 }): Promise<{ error?: string }> {
+  await requireUser();
   const business = await requireBusiness();
   const account = await prisma.account.findUniqueOrThrow({ where: { id: input.accountId } });
   const { signedBalance } = await import("./types");
@@ -1959,6 +2008,7 @@ export async function finishReconciliation(input: {
 
 /** Undo a finished reconciliation — its lines drop back to cleared. */
 export async function undoReconciliation(formData: FormData) {
+  await requireUser();
   const id = str(formData, "id");
   await prisma.$transaction([
     prisma.journalLine.updateMany({
@@ -1974,6 +2024,7 @@ export async function undoReconciliation(formData: FormData) {
 // ----------------------------------------------------------------- documents
 
 export async function deleteDocument(formData: FormData) {
+  await requireUser();
   const id = str(formData, "id");
   const doc = await prisma.document.findUniqueOrThrow({ where: { id } });
   if (doc.storage === "local") {
@@ -1990,6 +2041,7 @@ export async function deleteDocument(formData: FormData) {
 }
 
 export async function disconnectGoogle() {
+  await requireUser();
   await prisma.googleAuth.deleteMany({});
   revalidatePath("/documents");
 }

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "../../../lib/db";
+import { requireUser } from "../../../lib/auth";
 import { flattenAccounts } from "../../../lib/accounting";
 import { updateAccount } from "../../../lib/actions";
 import { formatMoney, formatDate } from "../../../lib/money";
@@ -8,6 +9,7 @@ import { CASH_FLOW_SECTIONS, CASH_FLOW_LABELS } from "../../../lib/cashFlow";
 import { cashFlowSections } from "../../../lib/reports";
 
 export default async function AccountPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireUser();
   const { id } = await params;
   const account = await prisma.account.findUnique({ where: { id } });
   if (!account) notFound();

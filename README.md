@@ -93,6 +93,28 @@ bookkeeping is never disturbed by building new features:
 3. Rebuild and restart production: `npm run start:prod`.
 4. Re-clone the sandbox so dev mirrors live data again: `npm run sandbox:refresh`.
 
+## Logins
+
+Beanstalk is open to anyone who can reach it until the first person sets up a login. From
+then on, everything needs an email, a password, and a code from an authenticator app.
+
+```bash
+npm run user -- add you@example.com "Your name"   # prints a one-time setup link
+npm run user -- reset you@example.com             # lost phone or password: start that person over
+npm run user -- list
+```
+
+- Run these on the computer that runs Beanstalk. For the dev sandbox, prefix them with
+  `DATABASE_URL=file:./sandbox.db`.
+- A device stays signed in until it goes 7 days unused, and for 30 days at most. Five wrong
+  tries pause sign-in for 15 minutes.
+- Downloading a backup or full tax IDs, seeing a contact's tax ID, and changing security
+  settings ask for a fresh code.
+- Two-factor secrets are encrypted with a key in the macOS Keychain (`beanstalk-auth-key`),
+  so a restored backup on another Mac needs that key, or a `reset` for each person.
+- Every page, action and API route must check for a signed-in user;
+  `tests/authCoverage.test.ts` fails if one doesn't.
+
 ## Automatic backups
 
 `npm run backup` writes a consistent, integrity-checked snapshot of the live database to

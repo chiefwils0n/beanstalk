@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "../../../lib/db";
+import { requireUser } from "../../../lib/auth";
 import { sendInvoice, voidInvoice, deleteInvoice } from "../../../lib/actions";
 import { formatMoney, formatDate, toDateInput, todayUTC } from "../../../lib/money";
 import { PaymentForm } from "../../../components/PaymentForm";
@@ -8,6 +9,7 @@ import { ConfirmButton } from "../../../components/ConfirmButton";
 import { ClosedPeriodNote } from "../../../components/ClosedPeriodNote";
 
 export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
+  await requireUser();
   const { id } = await params;
   const invoice = await prisma.invoice.findUnique({
     where: { id },

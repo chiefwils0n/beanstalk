@@ -16,6 +16,7 @@ const TABS: [string, string][] = [
   ["Closing date", "/settings/closing"],
   ["Audit log", "/settings/audit"],
   ["Backup", "/settings/backup"],
+  ["Account", "/settings/account"],
 ];
 
 export function SettingsTabs() {

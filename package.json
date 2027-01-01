@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "DATABASE_URL=file:./sandbox.db NEXT_DIST_DIR=.next-dev next dev -p 3001",
+    "dev": "DATABASE_URL=file:./sandbox.db NEXT_DIST_DIR=.next-dev next dev -p 3001 -H 127.0.0.1",
     "build": "next build",
     "start": "next start -p 3000 -H 127.0.0.1",
     "start:prod": "next build && next start -p 3000 -H 127.0.0.1",
@@ -18,6 +18,7 @@
     "db:studio:sandbox": "DATABASE_URL=file:./sandbox.db prisma studio",
     "backup": "sh scripts/backup.sh",
     "sandbox:refresh": "node --env-file=.env scripts/sandbox-refresh.mjs",
+    "user": "tsx --env-file=.env scripts/user.ts",
     "taxid": "tsx --env-file=.env scripts/tax-id-key.ts",
     "seed": "DATABASE_URL=file:./sandbox.db prisma migrate deploy && DATABASE_URL=file:./sandbox.db tsx prisma/seed.ts"
   },
@@ -26,6 +27,7 @@
     "googleapis": "^173.0.0",
     "next": "16.2.9",
     "pdf-lib": "^1.17.1",
+    "qrcode-generator": "^2.0.4",
     "react": "19.2.4",
     "react-dom": "19.2.4"
   },

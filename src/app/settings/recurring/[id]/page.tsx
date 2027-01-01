@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "../../../../lib/db";
+import { requireUser } from "../../../../lib/auth";
 import { flattenAccounts } from "../../../../lib/accounting";
 import { flattenContacts } from "../../../../lib/contacts";
 import { toDateInput, todayUTC, formatDate } from "../../../../lib/money";
@@ -8,6 +9,7 @@ import { RecurringForm } from "../../../../components/RecurringForm";
 import type { Frequency } from "../../../../lib/types";
 
 export default async function EditRecurringPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireUser();
   const { id } = await params;
   const recurring = await prisma.recurringTransaction.findUnique({
     where: { id },

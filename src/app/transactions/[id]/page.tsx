@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "../../../lib/db";
+import { requireUser } from "../../../lib/auth";
 import { flattenAccounts } from "../../../lib/accounting";
 import { flattenContacts } from "../../../lib/contacts";
 import { voidEntry, deleteEntry } from "../../../lib/actions";
@@ -13,6 +14,7 @@ import { withDiffs } from "../../../lib/audit";
 import { ClosedPeriodNote } from "../../../components/ClosedPeriodNote";
 
 export default async function TransactionPage({ params }: { params: Promise<{ id: string }> }) {
+  await requireUser();
   const { id } = await params;
   const entry = await prisma.journalEntry.findUnique({
     where: { id },

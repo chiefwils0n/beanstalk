@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Contact, ContactType } from "@prisma/client";
 
 export type ParentOption = { id: string; name: string };
@@ -9,6 +10,7 @@ export function ContactFields({
   parents,
   taxId = "",
   taxIdLocked = false,
+  taxIdHidden = false,
   taxIdEncrypted = false,
 }: {
   contact?: Contact;
@@ -18,6 +20,8 @@ export function ContactFields({
   taxId?: string;
   /** A tax ID is stored but can't be decrypted right now. */
   taxIdLocked?: boolean;
+  /** A tax ID is stored but stays hidden until the user enters a code. */
+  taxIdHidden?: boolean;
   /** Tax IDs are encrypted when saved. */
   taxIdEncrypted?: boolean;
 }) {
@@ -96,9 +100,21 @@ export function ContactFields({
           className="input"
           inputMode="numeric"
           autoComplete="off"
-          placeholder={taxIdLocked ? "On file — encryption key unavailable" : "12-3456789"}
+          placeholder={taxIdHidden ? "On file — hidden" : taxIdLocked ? "On file — encryption key unavailable" : "12-3456789"}
           defaultValue={taxId}
         />
+        {taxIdHidden && contact && (
+          <>
+            {/* Blank means "keep the stored one", as for a locked ID. */}
+            <input type="hidden" name="taxIdLocked" value="1" />
+            <Link
+              href={`/verify?next=${encodeURIComponent(`/contacts/${contact.id}`)}`}
+              className="mt-1 inline-block text-xs text-emerald-700 hover:underline dark:text-emerald-600"
+            >
+              Enter a code to show it
+            </Link>
+          </>
+        )}
         {taxIdLocked && (
           <>
             <input type="hidden" name="taxIdLocked" value="1" />

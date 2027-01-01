@@ -8,8 +8,8 @@ import { BusinessSwitcher } from "./BusinessSwitcher";
 import { SidebarShell } from "./SidebarShell";
 import { SIDEBAR_COOKIE } from "../lib/sidebar";
 import { ThemeToggle } from "./theme";
-import { authEnabled } from "../lib/auth";
-import { logoutAction } from "../lib/actions";
+import { currentSession } from "../lib/auth";
+import { logoutAction } from "../lib/authActions";
 
 const NAV_MAIN: NavItem[] = [
   ["Bills", "/bills", "bills"],
@@ -27,6 +27,7 @@ const NAV_MAIN: NavItem[] = [
 const WHEN_OPEN = "group-data-[collapsed=true]/sidebar:hidden";
 
 export async function Sidebar() {
+  const session = await currentSession();
   const [businesses, active, cookieStore] = await Promise.all([
     prisma.business.findMany({ orderBy: { createdAt: "asc" } }),
     getActiveBusiness(),
@@ -60,9 +61,10 @@ export async function Sidebar() {
         <NavLinks items={[["Settings", "/settings", "settings"]]} />
         <ThemeToggle />
       </div>
-      <div className="mt-auto flex flex-col gap-2">
-        {authEnabled() && (
-          <form action={logoutAction}>
+      <div className="flex flex-col gap-2">
+        {session && (
+          <form action={logoutAction} className="flex flex-col gap-2">
+            <p className={`truncate px-1 text-xs text-zinc-500 dark:text-zinc-400 ${WHEN_OPEN}`}>{session.user.name}</p>
             <button className="rail-item btn btn-sm w-full justify-center">
               <NavIcon name="logout" className="rail-only" />
               <span className="rail-label">Log out</span>

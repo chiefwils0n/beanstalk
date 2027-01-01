@@ -55,12 +55,67 @@ model AuditEvent {
   memo       String
   amount     Int      @default(0) // entry total (debits), cents
   detail     String? // JSON snapshot of the entry at the time
+  // Who made the change. Plain values, not a foreign key, so the record outlives
+  // the user. Null for changes made before logins existed.
+  userId     String?
+  userName   String?
   createdAt  DateTime @default(now())
 
   business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
 
   @@index([businessId, createdAt])
   @@index([entryId])
+}
+
+// Someone who can sign in. Logins are required once any user has finished setup
+// (`activatedAt`), which is never cleared: resetting a user must not reopen the app.
+model User {
+  id             String    @id @default(cuid())
+  email          String    @unique // lower case
+  name           String
+  passwordHash   String?
+  totpSecret     String? // encrypted, see src/lib/authKey.ts
+  totpEnabledAt  DateTime?
+  totpLastStep   Int? // last 30-second step used, so a code works only once
+  failedAttempts Int       @default(0)
+  lockedUntil    DateTime?
+  setupTokenHash String?   @unique // one-time setup link
+  setupExpiresAt DateTime?
+  activatedAt    DateTime?
+  createdAt      DateTime  @default(now())
+
+  sessions      Session[]
+  recoveryCodes RecoveryCode[]
+}
+
+// A signed-in device, or (pending) someone who passed the password step and
+// still owes a code. The id is a hash of the cookie, so a copy of the database
+// can't be used to sign in.
+model Session {
+  id         String    @id
+  userId     String
+  pending    Boolean   @default(false)
+  userAgent  String?
+  createdAt  DateTime  @default(now())
+  lastSeenAt DateTime  @default(now())
+  expiresAt  DateTime
+  verifiedAt DateTime? // last time a code was entered, for sensitive steps
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// One-time codes for signing in without the phone.
+model RecoveryCode {
+  id       String    @id @default(cuid())
+  userId   String
+  codeHash String
+  usedAt   DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, codeHash])
 }
 
 // User-defined contact categories (Customer, Vendor, Tenant, Lead, …).
