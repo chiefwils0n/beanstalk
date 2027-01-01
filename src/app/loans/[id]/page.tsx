@@ -9,6 +9,8 @@ import { PayoffChart, SplitChart } from "../../../components/LoanCharts";
 import { LoanPaymentForm } from "../../../components/LoanPaymentForm";
 import { LoanWhatIf } from "../../../components/LoanWhatIf";
 import { ConfirmButton } from "../../../components/ConfirmButton";
+import { requireView } from "../../../lib/access";
+import { EditOnly } from "../../../components/Gate";
 
 export default async function LoanPage({ params }: { params: Promise<{ id: string }> }) {
   await requireUser();
@@ -29,6 +31,7 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
     },
   });
   if (!loan) notFound();
+  await requireView(loan.businessId);
   const closed = loan.status === "CLOSED";
 
   // Derive principal/interest live from the linked ledger entries.
@@ -104,30 +107,32 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
             </p>
           )}
         </div>
-        <div className="flex gap-2">
-          {closed ? (
-            <form action={reopenLoan}>
+        <EditOnly businessId={loan.businessId}>
+          <div className="flex gap-2">
+            {closed ? (
+              <form action={reopenLoan}>
+                <input type="hidden" name="id" value={loan.id} />
+                <button className="btn btn-sm">Reopen</button>
+              </form>
+            ) : (
+              <form action={closeLoan}>
+                <input type="hidden" name="id" value={loan.id} />
+                <ConfirmButton
+                  message="Close this loan? It keeps its full history but stops appearing as active and stops payment tracking. You can reopen it later."
+                  className="btn btn-sm"
+                >
+                  Close loan
+                </ConfirmButton>
+              </form>
+            )}
+            <form action={deleteLoan}>
               <input type="hidden" name="id" value={loan.id} />
-              <button className="btn btn-sm">Reopen</button>
-            </form>
-          ) : (
-            <form action={closeLoan}>
-              <input type="hidden" name="id" value={loan.id} />
-              <ConfirmButton
-                message="Close this loan? It keeps its full history but stops appearing as active and stops payment tracking. You can reopen it later."
-                className="btn btn-sm"
-              >
-                Close loan
+              <ConfirmButton message={`Delete loan ${loan.name}? Posted payment entries stay in the ledger.`}>
+                Delete loan
               </ConfirmButton>
             </form>
-          )}
-          <form action={deleteLoan}>
-            <input type="hidden" name="id" value={loan.id} />
-            <ConfirmButton message={`Delete loan ${loan.name}? Posted payment entries stay in the ledger.`}>
-              Delete loan
-            </ConfirmButton>
-          </form>
-        </div>
+          </div>
+        </EditOnly>
       </div>
 
       {closed && (
@@ -162,18 +167,20 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
         </div>
       )}
 
-      {!state.isPaidOff && !closed && (
-        <div className="card">
-          <h2 className="mb-3 font-semibold">Record this month&apos;s payment</h2>
-          <LoanPaymentForm
-            loanId={loan.id}
-            balance={state.balance}
-            annualRate={loan.annualRate}
-            payment={loan.payment}
-            defaultDate={toDateInput(todayUTC())}
-          />
-        </div>
-      )}
+      <EditOnly businessId={loan.businessId}>
+        {!state.isPaidOff && !closed && (
+          <div className="card">
+            <h2 className="mb-3 font-semibold">Record this month&apos;s payment</h2>
+            <LoanPaymentForm
+              loanId={loan.id}
+              balance={state.balance}
+              annualRate={loan.annualRate}
+              payment={loan.payment}
+              defaultDate={toDateInput(todayUTC())}
+            />
+          </div>
+        )}
+      </EditOnly>
 
       <div className="card">
         <h2 className="mb-1 font-semibold">Payoff curve</h2>
@@ -243,10 +250,12 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
                   </td>
                   <td className="td text-right money">{formatMoney(payment.principal + payment.interest)}</td>
                   <td className="td text-right">
-                    <form action={deleteLoanPayment}>
-                      <input type="hidden" name="id" value={payment.id} />
-                      <ConfirmButton message="Delete this payment and its ledger entry?">✕</ConfirmButton>
-                    </form>
+                    <EditOnly businessId={loan.businessId}>
+                      <form action={deleteLoanPayment}>
+                        <input type="hidden" name="id" value={payment.id} />
+                        <ConfirmButton message="Delete this payment and its ledger entry?">✕</ConfirmButton>
+                      </form>
+                    </EditOnly>
                   </td>
                 </tr>
               ))}

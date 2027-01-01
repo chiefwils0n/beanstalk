@@ -11,6 +11,7 @@ export function ContactFields({
   taxId = "",
   taxIdLocked = false,
   taxIdHidden = false,
+  mayShowTaxId = true,
   taxIdEncrypted = false,
 }: {
   contact?: Contact;
@@ -22,6 +23,8 @@ export function ContactFields({
   taxIdLocked?: boolean;
   /** A tax ID is stored but stays hidden until the user enters a code. */
   taxIdHidden?: boolean;
+  /** False for viewers, who never see full tax IDs. */
+  mayShowTaxId?: boolean;
   /** Tax IDs are encrypted when saved. */
   taxIdEncrypted?: boolean;
 }) {
@@ -103,7 +106,7 @@ export function ContactFields({
           placeholder={taxIdHidden ? "On file — hidden" : taxIdLocked ? "On file — encryption key unavailable" : "12-3456789"}
           defaultValue={taxId}
         />
-        {taxIdHidden && contact && (
+        {taxIdHidden && mayShowTaxId && contact && (
           <>
             {/* Blank means "keep the stored one", as for a locked ID. */}
             <input type="hidden" name="taxIdLocked" value="1" />

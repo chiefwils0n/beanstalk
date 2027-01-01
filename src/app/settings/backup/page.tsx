@@ -2,6 +2,7 @@ import { readdir, stat } from "fs/promises";
 import { homedir } from "os";
 import { join } from "path";
 import { requireBusiness } from "../../../lib/business";
+import { requireOwner } from "../../../lib/access";
 
 const SNAPSHOT = /^beanstalk-\d{4}-\d{2}-\d{2}\.db$/;
 
@@ -27,6 +28,7 @@ async function latestSnapshot() {
 }
 
 export default async function BackupSettingsPage() {
+  await requireOwner();
   await requireBusiness(); // per-request, so the snapshot status is always current
   const { dir, latest } = await latestSnapshot();
 

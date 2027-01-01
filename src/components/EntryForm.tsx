@@ -333,7 +333,7 @@ export function EntryForm({
         </div>
       )}
 
-      <div>
+      <div data-edit-only>
         <label className="label">Attachments (optional)</label>
         <div className="flex flex-wrap items-center gap-3">
           <input

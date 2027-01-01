@@ -1,10 +1,10 @@
 import { prisma } from "../../../lib/db";
-import { requireBusiness } from "../../../lib/business";
+import { requireEditableBusiness } from "../../../lib/business";
 import { createTag, updateTag, deleteTag } from "../../../lib/actions";
 import { ConfirmButton } from "../../../components/ConfirmButton";
 
 export default async function TagsPage() {
-  const business = await requireBusiness();
+  const business = await requireEditableBusiness();
   const tags = await prisma.tag.findMany({
     where: { businessId: business.id },
     orderBy: { name: "asc" },

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireBusiness } from "../../../lib/business";
 import { todayUTC } from "../../../lib/money";
 import { taxPacketReports } from "../../../lib/taxPacket";
+import { EditOnly } from "../../../components/Gate";
 
 export default async function TaxPacketPage({
   searchParams,
@@ -27,9 +28,11 @@ export default async function TaxPacketPage({
             {business.name} · {reports.length} reports for {year} as CSV files in one ZIP
           </p>
         </div>
-        <a className="btn btn-primary" href={`/api/tax-packet?year=${year}`}>
-          Download all (.zip)
-        </a>
+        <EditOnly businessId={business.id}>
+          <a className="btn btn-primary" href={`/api/tax-packet?year=${year}`}>
+            Download all (.zip)
+          </a>
+        </EditOnly>
       </div>
 
       <form className="card flex flex-wrap items-end gap-3" method="GET">

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "../../../../lib/db";
-import { requireUser } from "../../../../lib/auth";
+import { requireOwner } from "../../../../lib/access";
 import { updateBusiness, deleteBusiness } from "../../../../lib/actions";
 import { ConfirmButton } from "../../../../components/ConfirmButton";
 
@@ -11,7 +11,7 @@ const MONTHS = [
 ];
 
 export default async function EditBusinessPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireUser();
+  await requireOwner();
   const { id } = await params;
   const business = await prisma.business.findUnique({
     where: { id },

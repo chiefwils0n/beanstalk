@@ -1,28 +1,30 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { prisma } from "./db";
-import { requireUser } from "./auth";
+import { isOwner, requireEdit, visibleBusinesses } from "./access";
 
 export const BUSINESS_COOKIE = "beanstalk_business";
 
 /** Persists the active Transactions-page filter query string until cleared. */
 export const TXN_FILTER_COOKIE = "beanstalk_txn_filter";
 
-/** The business being worked on. Signed-in users only, like everything that reads the books. */
+/** The business being worked on, out of those the signed-in user can open. */
 export async function getActiveBusiness() {
-  await requireUser();
+  const businesses = await visibleBusinesses();
   const id = (await cookies()).get(BUSINESS_COOKIE)?.value;
-  if (id) {
-    const business = await prisma.business.findUnique({ where: { id } });
-    if (business) return business;
-  }
-  return prisma.business.findFirst({ orderBy: { createdAt: "asc" } });
+  return businesses.find((b) => b.id === id) ?? businesses[0] ?? null;
 }
 
-/** Redirects to onboarding when no business exists yet. */
+/** For looking: redirects when there's no business to show yet. */
 export async function requireBusiness() {
   const business = await getActiveBusiness();
-  if (!business) redirect("/settings/businesses");
+  if (!business) redirect((await isOwner()) ? "/settings/businesses" : "/settings/account");
+  return business;
+}
+
+/** For changing things, and the pages that do: owners and bookkeepers only. */
+export async function requireEditableBusiness() {
+  const business = await requireBusiness();
+  await requireEdit(business.id);
   return business;
 }

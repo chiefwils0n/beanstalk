@@ -12,6 +12,8 @@ import { ConfirmButton } from "../../../components/ConfirmButton";
 import { AuditList } from "../../../components/AuditList";
 import { withDiffs } from "../../../lib/audit";
 import { ClosedPeriodNote } from "../../../components/ClosedPeriodNote";
+import { requireView } from "../../../lib/access";
+import { EditableFields, EditOnly } from "../../../components/Gate";
 
 export default async function TransactionPage({ params }: { params: Promise<{ id: string }> }) {
   await requireUser();
@@ -21,6 +23,7 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
     include: { lines: true, tags: true, documents: true },
   });
   if (!entry) notFound();
+  await requireView(entry.businessId);
   const business = await prisma.business.findUnique({ where: { id: entry.businessId }, select: { lockDate: true } });
   const lockDate = business?.lockDate && entry.date <= business.lockDate ? business.lockDate : null;
 
@@ -55,23 +58,25 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
         </div>
         <div className="flex items-center gap-2">
           {lockDate && <ClosedPeriodNote lockDate={lockDate} />}
-          <Link href={`/transactions/new?from=${entry.id}`} className="btn btn-sm">
-            Duplicate
-          </Link>
-          {!lockDate && entry.status === "POSTED" && (
-            <form action={voidEntry}>
-              <input type="hidden" name="id" value={entry.id} />
-              <ConfirmButton message="Void this entry? It will be excluded from all balances and reports." className="btn btn-sm">
-                Void
-              </ConfirmButton>
-            </form>
-          )}
-          {!lockDate && (
-            <form action={deleteEntry}>
-              <input type="hidden" name="id" value={entry.id} />
-              <ConfirmButton message="Permanently delete this entry?">Delete</ConfirmButton>
-            </form>
-          )}
+          <EditOnly businessId={entry.businessId}>
+            <Link href={`/transactions/new?from=${entry.id}`} className="btn btn-sm">
+              Duplicate
+            </Link>
+            {!lockDate && entry.status === "POSTED" && (
+              <form action={voidEntry}>
+                <input type="hidden" name="id" value={entry.id} />
+                <ConfirmButton message="Void this entry? It will be excluded from all balances and reports." className="btn btn-sm">
+                  Void
+                </ConfirmButton>
+              </form>
+            )}
+            {!lockDate && (
+              <form action={deleteEntry}>
+                <input type="hidden" name="id" value={entry.id} />
+                <ConfirmButton message="Permanently delete this entry?">Delete</ConfirmButton>
+              </form>
+            )}
+          </EditOnly>
         </div>
       </div>
 
@@ -98,15 +103,17 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
         </div>
       )}
 
-      <EntryForm
-        accounts={flattenAccounts(accounts)}
-        tags={tags.map((t) => ({ id: t.id, name: t.name, color: t.color }))}
-        classes={classes.map((c) => ({ id: c.id, name: c.name }))}
-        contacts={flattenContacts(contacts)}
-        defaultDate={toDateInput(todayUTC())}
-        entryId={entry.id}
-        initial={entryDraft(entry)}
-      />
+      <EditableFields businessId={entry.businessId}>
+        <EntryForm
+          accounts={flattenAccounts(accounts)}
+          tags={tags.map((t) => ({ id: t.id, name: t.name, color: t.color }))}
+          classes={classes.map((c) => ({ id: c.id, name: c.name }))}
+          contacts={flattenContacts(contacts)}
+          defaultDate={toDateInput(todayUTC())}
+          entryId={entry.id}
+          initial={entryDraft(entry)}
+        />
+      </EditableFields>
 
       <div className="card">
         <h2 className="mb-2 font-semibold">History</h2>

@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { google } from "googleapis";
 import { prisma } from "../../../../lib/db";
-import { requireUser } from "../../../../lib/auth";
+import { requireOwner } from "../../../../lib/access";
 import { getOAuthClient } from "../../../../lib/google";
 
 export async function GET(request: NextRequest) {
-  await requireUser();
+  await requireOwner();
   const appUrl = process.env.APP_URL || "http://localhost:3000";
   const code = request.nextUrl.searchParams.get("code");
   if (!code) {

@@ -4,6 +4,7 @@ import { requireBusiness } from "../../../lib/business";
 import { fixedAssetSchedule } from "../../../lib/accounting";
 import { formatDate, formatMoney, todayUTC } from "../../../lib/money";
 import { ASSET_CATEGORY_LABELS, type AssetCategory } from "../../../lib/fixedAssets";
+import { PermittedLink } from "../../../components/Gate";
 
 export default async function FixedAssetsReportPage({
   searchParams,
@@ -30,9 +31,9 @@ export default async function FixedAssetsReportPage({
           <h1 className="page-title mt-1">Fixed Assets &amp; Depreciation — {year}</h1>
           <p className="text-sm text-zinc-500 dark:text-zinc-400">
             {business.name} · straight-line schedule by class · assets managed under{" "}
-            <Link href="/settings/fixed-assets" className="text-emerald-700 dark:text-emerald-600 hover:underline">
+            <PermittedLink businessId={business.id} href="/settings/fixed-assets" className="text-emerald-700 dark:text-emerald-600 hover:underline">
               Settings → Fixed assets
-            </Link>
+            </PermittedLink>
           </p>
         </div>
         <a className="btn btn-sm" href={`/api/export?report=fixed-assets&year=${year}`}>
@@ -57,9 +58,9 @@ export default async function FixedAssetsReportPage({
       {report.assetCount === 0 && (
         <div className="card text-sm">
           No assets in service by the end of {year}. Add them in{" "}
-          <Link href="/settings/fixed-assets" className="text-emerald-700 dark:text-emerald-600 hover:underline">
+          <PermittedLink businessId={business.id} href="/settings/fixed-assets" className="text-emerald-700 dark:text-emerald-600 hover:underline">
             Settings → Fixed assets
-          </Link>{" "}
+          </PermittedLink>{" "}
           to get a schedule; until then only the ledger&apos;s depreciation is shown.
         </div>
       )}

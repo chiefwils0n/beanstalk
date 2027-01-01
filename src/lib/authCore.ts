@@ -263,12 +263,18 @@ export async function changePassword(
 // -------------------------------------------------------------------- setup
 
 /** Add a user and return the one-time setup token. */
-export async function createUser(db: PrismaClient, email: string, name: string): Promise<string> {
+export async function createUser(
+  db: PrismaClient,
+  email: string,
+  name: string,
+  { owner = false }: { owner?: boolean } = {}
+): Promise<string> {
   const token = newToken();
   await db.user.create({
     data: {
       email: normalizeEmail(email),
       name: name.trim(),
+      owner,
       setupTokenHash: hashToken(token),
       setupExpiresAt: fromNow(SETUP_MS),
     },

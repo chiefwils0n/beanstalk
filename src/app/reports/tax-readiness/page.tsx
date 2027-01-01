@@ -4,6 +4,7 @@ import { taxReadiness } from "../../../lib/accounting";
 import { formatMoney, todayUTC } from "../../../lib/money";
 import type { ReadinessCheck, ReadinessRow } from "../../../lib/taxReadiness";
 import { ledgerHref, type DrillRange } from "../../../components/ReportTree";
+import { PermittedLink } from "../../../components/Gate";
 
 const BADGES: Record<ReadinessCheck["status"], { text: string; className: string }> = {
   ok: { text: "OK", className: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300" },
@@ -79,9 +80,9 @@ export default async function TaxReadinessPage({
                     <tr key={row.label}>
                       <td className="td">
                         {href ? (
-                          <Link href={href} className="hover:text-emerald-700 hover:underline dark:hover:text-emerald-400">
+                          <PermittedLink businessId={business.id} href={href} className="hover:text-emerald-700 hover:underline dark:hover:text-emerald-400">
                             {row.label}
-                          </Link>
+                          </PermittedLink>
                         ) : (
                           row.label
                         )}

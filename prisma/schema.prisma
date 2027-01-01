@@ -8,7 +8,7 @@ datasource db {
 }
 
 model Business {
-  id              String   @id @default(cuid())
+  id              String    @id @default(cuid())
   name            String
   legalName       String?
   taxId           String?
@@ -18,17 +18,17 @@ model Business {
   state           String?
   zip             String?
   phone           String?
-  fiscalYearStart Int      @default(1) // month 1-12
+  fiscalYearStart Int       @default(1) // month 1-12
   driveFolderId   String?
   // Books are closed through this date: nothing dated on or before it can be
   // posted, edited, voided or deleted.
   lockDate        DateTime?
-  createdAt       DateTime @default(now())
+  createdAt       DateTime  @default(now())
 
-  accounts     Account[]
-  entries      JournalEntry[]
-  tags         Tag[]
-  classes      Class[]
+  accounts        Account[]
+  entries         JournalEntry[]
+  tags            Tag[]
+  classes         Class[]
   contacts        Contact[]
   contactTypes    ContactType[]
   invoices        Invoice[]
@@ -42,6 +42,7 @@ model Business {
   budgets         Budget[]
   partners        Partner[]
   fixedAssets     FixedAsset[]
+  userAccess      BusinessAccess[]
 }
 
 // An immutable record of a change to a journal entry (created / updated /
@@ -82,10 +83,37 @@ model User {
   setupTokenHash String?   @unique // one-time setup link
   setupExpiresAt DateTime?
   activatedAt    DateTime?
+  owner          Boolean   @default(false) // every business, plus users, backups and closing dates
   createdAt      DateTime  @default(now())
 
   sessions      Session[]
   recoveryCodes RecoveryCode[]
+  access        BusinessAccess[]
+}
+
+// What someone who isn't an owner may do in one business. No row, no access.
+model BusinessAccess {
+  id         String @id @default(cuid())
+  userId     String
+  businessId String
+  role       String // bookkeeper | viewer
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, businessId])
+  @@index([businessId])
+}
+
+// Log of changes to who can sign in and what they can reach. Plain text, so it
+// outlives the people and businesses it mentions.
+model UserEvent {
+  id        String   @id @default(cuid())
+  actorName String
+  summary   String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }
 
 // A signed-in device, or (pending) someone who passed the password step and
@@ -132,7 +160,7 @@ model ContactType {
 }
 
 model Loan {
-  id                 String   @id @default(cuid())
+  id                 String    @id @default(cuid())
   businessId         String
   name               String
   lenderId           String?
@@ -145,11 +173,11 @@ model Loan {
   interestAccountId  String
   paymentAccountId   String
   notes              String?
-  status             String   @default("ACTIVE") // ACTIVE | CLOSED
+  status             String    @default("ACTIVE") // ACTIVE | CLOSED
   closedAt           DateTime?
   closureNote        String?
   replacesId         String? // the loan this one supersedes (e.g. a balloon refinance)
-  createdAt          DateTime @default(now())
+  createdAt          DateTime  @default(now())
 
   business         Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
   lender           Contact?      @relation(fields: [lenderId], references: [id], onDelete: SetNull)
@@ -178,7 +206,7 @@ model LoanPayment {
 // Line-level reporting dimension (department, location, product line, …),
 // like QuickBooks classes. Deleting a class leaves its lines unclassified.
 model Class {
-  id         String @id @default(cuid())
+  id         String  @id @default(cuid())
   businessId String
   name       String
   // Optional US state (two-letter code) this class files in — drives the
@@ -197,30 +225,30 @@ model Class {
 
 // type: ASSET | LIABILITY | EQUITY | INCOME | EXPENSE
 model Account {
-  id          String  @id @default(cuid())
-  businessId  String
-  code        String?
-  name        String
-  type        String
-  description String?
-  taxLine     String?
-  isArchived  Boolean @default(false)
-  parentId    String?
+  id            String  @id @default(cuid())
+  businessId    String
+  code          String?
+  name          String
+  type          String
+  description   String?
+  taxLine       String?
+  isArchived    Boolean @default(false)
+  parentId      String?
   // JSON SavedMapping: the CSV column layout last imported into this account.
   importMapping String?
   // Where the account sits on the cash flow statement:
   // CASH | OPERATING | INVESTING | FINANCING. Null = worked out automatically.
   cashFlow      String?
 
-  business Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  parent   Account?      @relation("AccountChildren", fields: [parentId], references: [id])
-  children Account[]     @relation("AccountChildren")
-  lines    JournalLine[]
-  recurringLines RecurringLine[]
-  invoiceItems   InvoiceItem[]
-  loansAsLiability Loan[] @relation("LoanLiabilityAccount")
-  loansAsInterest  Loan[] @relation("LoanInterestAccount")
-  loansAsPayment   Loan[] @relation("LoanPaymentAccount")
+  business         Business         @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  parent           Account?         @relation("AccountChildren", fields: [parentId], references: [id])
+  children         Account[]        @relation("AccountChildren")
+  lines            JournalLine[]
+  recurringLines   RecurringLine[]
+  invoiceItems     InvoiceItem[]
+  loansAsLiability Loan[]           @relation("LoanLiabilityAccount")
+  loansAsInterest  Loan[]           @relation("LoanInterestAccount")
+  loansAsPayment   Loan[]           @relation("LoanPaymentAccount")
   reconciliations  Reconciliation[]
   importRules      ImportRule[]
   billItems        BillItem[]
@@ -381,10 +409,10 @@ model Invoice {
   total      Int      @default(0) // cents
   createdAt  DateTime @default(now())
 
-  business Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  customer Contact        @relation(fields: [customerId], references: [id])
-  items    InvoiceItem[]
-  entries  JournalEntry[]
+  business  Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  customer  Contact        @relation(fields: [customerId], references: [id])
+  items     InvoiceItem[]
+  entries   JournalEntry[]
   documents Document[]
 
   @@unique([businessId, number])

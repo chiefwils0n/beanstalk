@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { prisma } from "../../../lib/db";
-import { requireBusiness } from "../../../lib/business";
+import { requireEditableBusiness } from "../../../lib/business";
 import { flattenAccounts } from "../../../lib/accounting";
 import { toDateInput, todayUTC } from "../../../lib/money";
 import { BillForm } from "../../../components/BillForm";
 
 export default async function NewBillPage() {
-  const business = await requireBusiness();
+  const business = await requireEditableBusiness();
   const [contacts, accounts, classes] = await Promise.all([
     prisma.contact.findMany({
       where: { businessId: business.id },

@@ -6,6 +6,7 @@ import { deleteDocument, disconnectGoogle } from "../../lib/actions";
 import { formatDate } from "../../lib/money";
 import { DocumentUpload } from "../../components/DocumentUpload";
 import { ConfirmButton } from "../../components/ConfirmButton";
+import { EditOnly, OwnerOnly } from "../../components/Gate";
 
 export default async function DocumentsPage() {
   const business = await requireBusiness();
@@ -46,34 +47,38 @@ export default async function DocumentsPage() {
         )}
       </p>
 
-      {!configured && (
-        <div className="card text-sm text-zinc-600 dark:text-zinc-300">
-          Uploads are saved to local storage on this server. To use Google Drive instead, set{" "}
-          <span className="font-mono">GOOGLE_CLIENT_ID</span> /{" "}
-          <span className="font-mono">GOOGLE_CLIENT_SECRET</span> in{" "}
-          <span className="font-mono">.env</span> (
-          <a
-            href="https://console.cloud.google.com/apis/credentials"
-            className="text-emerald-700 dark:text-emerald-600 hover:underline"
-            target="_blank"
-            rel="noreferrer"
-          >
-            create an OAuth client
-          </a>
-          , enable the Drive API, add{" "}
-          <span className="font-mono">http://localhost:3000/api/google/callback</span> as a
-          redirect URI) and restart.
-        </div>
-      )}
+      <OwnerOnly>
+        {!configured && (
+          <div className="card text-sm text-zinc-600 dark:text-zinc-300">
+            Uploads are saved to local storage on this server. To use Google Drive instead, set{" "}
+            <span className="font-mono">GOOGLE_CLIENT_ID</span> /{" "}
+            <span className="font-mono">GOOGLE_CLIENT_SECRET</span> in{" "}
+            <span className="font-mono">.env</span> (
+            <a
+              href="https://console.cloud.google.com/apis/credentials"
+              className="text-emerald-700 dark:text-emerald-600 hover:underline"
+              target="_blank"
+              rel="noreferrer"
+            >
+              create an OAuth client
+            </a>
+            , enable the Drive API, add{" "}
+            <span className="font-mono">http://localhost:3000/api/google/callback</span> as a
+            redirect URI) and restart.
+          </div>
+        )}
+      </OwnerOnly>
 
       {configured && !auth && (
         <div className="card flex items-center justify-between">
           <p className="text-sm">
             Google credentials are configured — connect your account to start uploading.
           </p>
-          <a href="/api/google/auth" className="btn btn-primary">
-            Connect Google Drive
-          </a>
+          <OwnerOnly>
+            <a href="/api/google/auth" className="btn btn-primary">
+              Connect Google Drive
+            </a>
+          </OwnerOnly>
         </div>
       )}
 
@@ -83,29 +88,33 @@ export default async function DocumentsPage() {
             <span className="mr-1.5">✅</span>
             Connected to Google Drive{auth.email ? ` as ${auth.email}` : ""}.
           </p>
-          <form action={disconnectGoogle}>
-            <ConfirmButton message="Disconnect Google Drive? Uploaded files stay in your Drive." className="btn btn-sm">
-              Disconnect
-            </ConfirmButton>
-          </form>
+          <OwnerOnly>
+            <form action={disconnectGoogle}>
+              <ConfirmButton message="Disconnect Google Drive? Uploaded files stay in your Drive." className="btn btn-sm">
+                Disconnect
+              </ConfirmButton>
+            </form>
+          </OwnerOnly>
         </div>
       )}
 
-      {(!configured || auth) && (
-        <div className="card">
-          <h2 className="mb-3 font-semibold">Upload document</h2>
-          <DocumentUpload
-            entries={entries.map((e) => ({
-              id: e.id,
-              label: `${formatDate(e.date)} — ${e.memo.slice(0, 40)}`,
-            }))}
-            invoices={invoices.map((inv) => ({
-              id: inv.id,
-              label: `${inv.number} — ${inv.customer.name}`,
-            }))}
-          />
-        </div>
-      )}
+      <EditOnly businessId={business.id}>
+        {(!configured || auth) && (
+          <div className="card">
+            <h2 className="mb-3 font-semibold">Upload document</h2>
+            <DocumentUpload
+              entries={entries.map((e) => ({
+                id: e.id,
+                label: `${formatDate(e.date)} — ${e.memo.slice(0, 40)}`,
+              }))}
+              invoices={invoices.map((inv) => ({
+                id: inv.id,
+                label: `${inv.number} — ${inv.customer.name}`,
+              }))}
+            />
+          </div>
+        )}
+      </EditOnly>
 
       <div className="card overflow-x-auto p-0">
         <table className="w-full">
@@ -165,18 +174,20 @@ export default async function DocumentsPage() {
                 </td>
                 <td className="td whitespace-nowrap text-zinc-500 dark:text-zinc-400">{formatDate(doc.createdAt)}</td>
                 <td className="td text-right">
-                  <form action={deleteDocument}>
-                    <input type="hidden" name="id" value={doc.id} />
-                    <ConfirmButton
-                      message={
-                        doc.storage === "local"
-                          ? `Remove ${doc.name}? The stored file will be deleted.`
-                          : `Remove ${doc.name}? The Drive file will be moved to trash.`
-                      }
-                    >
-                      Delete
-                    </ConfirmButton>
-                  </form>
+                  <EditOnly businessId={business.id}>
+                    <form action={deleteDocument}>
+                      <input type="hidden" name="id" value={doc.id} />
+                      <ConfirmButton
+                        message={
+                          doc.storage === "local"
+                            ? `Remove ${doc.name}? The stored file will be deleted.`
+                            : `Remove ${doc.name}? The Drive file will be moved to trash.`
+                        }
+                      >
+                        Delete
+                      </ConfirmButton>
+                    </form>
+                  </EditOnly>
                 </td>
               </tr>
             ))}

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { prisma } from "../../../lib/db";
-import { requireBusiness } from "../../../lib/business";
+import { requireEditableBusiness } from "../../../lib/business";
 import {
   toggleRecurring,
   deleteRecurring,
@@ -12,7 +12,7 @@ import { scheduleLabel, type Frequency } from "../../../lib/types";
 import { ConfirmButton } from "../../../components/ConfirmButton";
 
 export default async function RecurringPage() {
-  const business = await requireBusiness();
+  const business = await requireEditableBusiness();
   const today = todayUTC();
   const recurring = await prisma.recurringTransaction.findMany({
     where: { businessId: business.id },

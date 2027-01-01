@@ -1,5 +1,5 @@
 import { prisma } from "../../lib/db";
-import { requireBusiness } from "../../lib/business";
+import { requireEditableBusiness } from "../../lib/business";
 import { flattenAccounts } from "../../lib/accounting";
 import { signedBalance } from "../../lib/types";
 import { formatMoney, formatDate, parseDate, parseMoney, toDateInput, todayUTC } from "../../lib/money";
@@ -12,7 +12,7 @@ export default async function ReconcilePage({
 }: {
   searchParams: Promise<{ account?: string; date?: string; balance?: string }>;
 }) {
-  const business = await requireBusiness();
+  const business = await requireEditableBusiness();
   const sp = await searchParams;
 
   const accounts = await prisma.account.findMany({
@@ -27,7 +27,7 @@ export default async function ReconcilePage({
 
   let workspace = null;
   if (sp.account && sp.date && sp.balance) {
-    const account = await prisma.account.findUnique({ where: { id: sp.account } });
+    const account = await prisma.account.findFirst({ where: { id: sp.account, businessId: business.id } });
     if (account) {
       let endingBalance: number | null = null;
       try {

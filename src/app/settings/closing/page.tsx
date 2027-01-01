@@ -1,8 +1,10 @@
 import { requireBusiness } from "../../../lib/business";
 import { setLockDate } from "../../../lib/actions";
 import { formatDate, toDateInput } from "../../../lib/money";
+import { requireOwner } from "../../../lib/access";
 
 export default async function ClosingDatePage() {
+  await requireOwner();
   const business = await requireBusiness();
   const lockDate = business.lockDate;
 

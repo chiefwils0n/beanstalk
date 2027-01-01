@@ -99,11 +99,25 @@ Beanstalk is open to anyone who can reach it until the first person sets up a lo
 then on, everything needs an email, a password, and a code from an authenticator app.
 
 ```bash
-npm run user -- add you@example.com "Your name"   # prints a one-time setup link
+npm run user -- add you@example.com "Your name"   # adds an owner, prints a one-time setup link
 npm run user -- reset you@example.com             # lost phone or password: start that person over
 npm run user -- list
 ```
 
+Add everyone else in Settings → Users. Access is set one business at a time:
+
+| | Owner | Bookkeeper | Viewer |
+|---|---|---|---|
+| Businesses | all | the ones chosen | the ones chosen |
+| See books, reports and documents; export | ✓ | ✓ | ✓ |
+| Change the books, reconcile, import | ✓ | ✓ | |
+| Full tax IDs, tax packet | ✓ | ✓ | |
+| Closing date, businesses, users, backups, Google Drive | ✓ | | |
+
+- Access is read on every request, so a change applies to the person's next click.
+  Settings → Users keeps a log of changes.
+- Permission checks live in `src/lib/access.ts`. An action on a record starts with
+  `requireEditRecord()`, and ids sent in a form go through `checkReferences()`.
 - Run these on the computer that runs Beanstalk. For the dev sandbox, prefix them with
   `DATABASE_URL=file:./sandbox.db`.
 - A device stays signed in until it goes 7 days unused, and for 30 days at most. Five wrong
@@ -112,8 +126,8 @@ npm run user -- list
   settings ask for a fresh code.
 - Two-factor secrets are encrypted with a key in the macOS Keychain (`beanstalk-auth-key`),
   so a restored backup on another Mac needs that key, or a `reset` for each person.
-- Every page, action and API route must check for a signed-in user;
-  `tests/authCoverage.test.ts` fails if one doesn't.
+- Every page, action and API route must check who is asking; `tests/authCoverage.test.ts`
+  fails if one doesn't.
 
 ## Automatic backups
 

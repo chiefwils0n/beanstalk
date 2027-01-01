@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { prisma } from "../lib/db";
 import { getActiveBusiness } from "../lib/business";
 import { NavLinks, type NavItem } from "./NavLinks";
 import { NavIcon } from "./NavIcon";
@@ -9,6 +8,7 @@ import { SidebarShell } from "./SidebarShell";
 import { SIDEBAR_COOKIE } from "../lib/sidebar";
 import { ThemeToggle } from "./theme";
 import { currentSession } from "../lib/auth";
+import { canEdit, visibleBusinesses } from "../lib/access";
 import { logoutAction } from "../lib/authActions";
 
 const NAV_MAIN: NavItem[] = [
@@ -29,11 +29,13 @@ const WHEN_OPEN = "group-data-[collapsed=true]/sidebar:hidden";
 export async function Sidebar() {
   const session = await currentSession();
   const [businesses, active, cookieStore] = await Promise.all([
-    prisma.business.findMany({ orderBy: { createdAt: "asc" } }),
+    visibleBusinesses(),
     getActiveBusiness(),
     cookies(),
   ]);
   const collapsed = cookieStore.get(SIDEBAR_COOKIE)?.value === "collapsed";
+  const mayEdit = !!active && (await canEdit(active.id));
+
   return (
     <SidebarShell
       initialCollapsed={collapsed}
@@ -56,7 +58,7 @@ export async function Sidebar() {
       <div className="flex flex-col gap-0.5">
         <NavLinks items={[["Dashboard", "/", "dashboard"]]} />
         <hr className="my-2 border-zinc-200 dark:border-zinc-800" />
-        <NavLinks items={NAV_MAIN} />
+        <NavLinks items={mayEdit ? NAV_MAIN : NAV_MAIN.filter(([, href]) => href !== "/reconcile")} />
         <hr className="my-2 border-zinc-200 dark:border-zinc-800" />
         <NavLinks items={[["Settings", "/settings", "settings"]]} />
         <ThemeToggle />

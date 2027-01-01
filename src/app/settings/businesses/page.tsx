@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { prisma } from "../../../lib/db";
-import { requireUser } from "../../../lib/auth";
+import { requireOwner } from "../../../lib/access";
 import { getActiveBusiness } from "../../../lib/business";
 import { createBusiness, deleteBusiness, switchBusiness } from "../../../lib/actions";
 import { ConfirmButton } from "../../../components/ConfirmButton";
@@ -11,7 +11,7 @@ const MONTHS = [
 ];
 
 export default async function BusinessesPage() {
-  await requireUser();
+  await requireOwner();
   const [businesses, active] = await Promise.all([
     prisma.business.findMany({
       orderBy: { createdAt: "asc" },

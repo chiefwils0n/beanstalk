@@ -3,12 +3,14 @@ import { prisma } from "../../../lib/db";
 import { getActiveBusiness } from "../../../lib/business";
 import { isGoogleConfigured, uploadToDrive } from "../../../lib/google";
 import { saveLocalFile } from "../../../lib/uploads";
+import { canEdit, checkReferences } from "../../../lib/access";
 
 export async function POST(request: NextRequest) {
   const business = await getActiveBusiness();
   if (!business) {
     return NextResponse.json({ error: "Create a business first" }, { status: 400 });
   }
+  if (!(await canEdit(business.id))) return NextResponse.json({ error: "Your role doesn't include this." }, { status: 403 });
   const formData = await request.formData();
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) {
@@ -17,6 +19,12 @@ export async function POST(request: NextRequest) {
   const category = String(formData.get("category") || "OTHER");
   const entryId = String(formData.get("entryId") || "") || null;
   const invoiceId = String(formData.get("invoiceId") || "") || null;
+
+  try {
+    await checkReferences(business.id, { entry: [entryId], invoice: [invoiceId] });
+  } catch (error) {
+    return NextResponse.json({ error: (error as Error).message }, { status: 400 });
+  }
 
   try {
     const buffer = Buffer.from(await file.arrayBuffer());

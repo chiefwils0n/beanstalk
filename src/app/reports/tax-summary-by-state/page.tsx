@@ -6,6 +6,8 @@ import { formatMoney, todayUTC } from "../../../lib/money";
 import { NO_STATE_KEY, type StateColumn, type StateTaxGroup, type TaxAllocation } from "../../../lib/taxByState";
 import { ReportSectionHeader } from "../../../components/ReportSection";
 import { ledgerHref, type DrillRange } from "../../../components/ReportTree";
+import { PermittedLink } from "../../../components/Gate";
+import { shownBusinessTaxId } from "../../../lib/access";
 
 const DRILL_LINK = "hover:text-emerald-700 hover:underline dark:hover:text-emerald-400";
 
@@ -99,6 +101,7 @@ export default async function TaxSummaryByStatePage({
   searchParams: Promise<{ year?: string; allocate?: string }>;
 }) {
   const business = await requireBusiness();
+  const taxId = await shownBusinessTaxId(business);
   const sp = await searchParams;
   const currentYear = todayUTC().getUTCFullYear();
   const year = sp.year ? Number(sp.year) : currentYear - 1;
@@ -121,10 +124,10 @@ export default async function TaxSummaryByStatePage({
           <h1 className="page-title mt-1">Tax Summary by State — {year}</h1>
           <p className="text-sm text-zinc-500 dark:text-zinc-400">
             {business.name}
-            {business.taxId && ` · EIN ${business.taxId}`} · each class counted in the state set under{" "}
-            <Link href="/settings/classes" className="text-emerald-700 dark:text-emerald-600 hover:underline">
+            {taxId && ` · EIN ${taxId}`} · each class counted in the state set under{" "}
+            <PermittedLink businessId={business.id} href="/settings/classes" className="text-emerald-700 dark:text-emerald-600 hover:underline">
               Settings → Classes
-            </Link>
+            </PermittedLink>
           </p>
         </div>
         <a
@@ -164,9 +167,9 @@ export default async function TaxSummaryByStatePage({
             <div className="card text-sm">
               None of the classes with activity in {year} has a state yet, so everything is in one
               column. Set a state on each class in{" "}
-              <Link href="/settings/classes" className="text-emerald-700 dark:text-emerald-600 hover:underline">
+              <PermittedLink businessId={business.id} href="/settings/classes" className="text-emerald-700 dark:text-emerald-600 hover:underline">
                 Settings → Classes
-              </Link>{" "}
+              </PermittedLink>{" "}
               to split this report.
             </div>
           )}

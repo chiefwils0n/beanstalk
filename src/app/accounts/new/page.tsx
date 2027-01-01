@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { prisma } from "../../../lib/db";
-import { requireBusiness } from "../../../lib/business";
+import { requireEditableBusiness } from "../../../lib/business";
 import { flattenAccounts } from "../../../lib/accounting";
 import { createAccount } from "../../../lib/actions";
 import { ACCOUNT_TYPES, ACCOUNT_TYPE_LABELS, type AccountType } from "../../../lib/types";
 
 export default async function NewAccountPage() {
-  const business = await requireBusiness();
+  const business = await requireEditableBusiness();
   const accounts = await prisma.account.findMany({ where: { businessId: business.id } });
   const options = flattenAccounts(accounts);
 

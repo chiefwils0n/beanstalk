@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { prisma } from "../../../lib/db";
-import { requireBusiness } from "../../../lib/business";
+import { requireEditableBusiness } from "../../../lib/business";
 import { saveFixedAsset, deleteFixedAsset } from "../../../lib/actions";
 import { ConfirmButton } from "../../../components/ConfirmButton";
 import { formatDate, formatMoney, toDateInput } from "../../../lib/money";
@@ -18,7 +18,7 @@ export default async function FixedAssetsSettingsPage({
 }: {
   searchParams: Promise<{ edit?: string }>;
 }) {
-  const business = await requireBusiness();
+  const business = await requireEditableBusiness();
   const sp = await searchParams;
   const [assets, classes] = await Promise.all([
     prisma.fixedAsset.findMany({

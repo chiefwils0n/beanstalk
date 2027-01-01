@@ -4,6 +4,7 @@ import { requireBusiness } from "../../lib/business";
 import { loanState, derivePayments } from "../../lib/loans";
 import { formatMoney, formatDate } from "../../lib/money";
 import type { Loan, LoanPayment, Contact, JournalLine, JournalEntry } from "@prisma/client";
+import { EditOnly } from "../../components/Gate";
 
 type LoanWithData = Loan & {
   lender: Contact | null;
@@ -71,9 +72,11 @@ export default async function LoansPage() {
     <div className="flex max-w-4xl flex-col gap-6">
       <div className="flex items-center justify-between">
         <h1 className="page-title">Loans</h1>
-        <Link href="/loans/new" className="btn btn-primary">
-          + New loan
-        </Link>
+        <EditOnly businessId={business.id}>
+          <Link href="/loans/new" className="btn btn-primary">
+            + New loan
+          </Link>
+        </EditOnly>
       </div>
 
       {loans.length === 0 && (

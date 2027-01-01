@@ -3,27 +3,32 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const TABS: [string, string][] = [
-  ["Businesses", "/settings/businesses"],
-  ["Recurring", "/settings/recurring"],
-  ["Tags", "/settings/tags"],
-  ["Classes", "/settings/classes"],
-  ["Partners", "/settings/partners"],
-  ["Fixed assets", "/settings/fixed-assets"],
-  ["Contact types", "/settings/contact-types"],
-  ["Import rules", "/settings/import-rules"],
-  ["Budget", "/settings/budget"],
-  ["Closing date", "/settings/closing"],
-  ["Audit log", "/settings/audit"],
-  ["Backup", "/settings/backup"],
-  ["Account", "/settings/account"],
+/** Who sees a tab. The pages check for themselves as well. */
+export type SettingsLevel = "owner" | "editor" | "anyone";
+
+// Alphabetical.
+const TABS: [label: string, href: string, level: SettingsLevel][] = [
+  ["Account", "/settings/account", "anyone"],
+  ["Audit log", "/settings/audit", "anyone"],
+  ["Backup", "/settings/backup", "owner"],
+  ["Budget", "/settings/budget", "editor"],
+  ["Businesses", "/settings/businesses", "owner"],
+  ["Classes", "/settings/classes", "editor"],
+  ["Closing date", "/settings/closing", "owner"],
+  ["Contact types", "/settings/contact-types", "editor"],
+  ["Fixed assets", "/settings/fixed-assets", "editor"],
+  ["Import rules", "/settings/import-rules", "editor"],
+  ["Partners", "/settings/partners", "editor"],
+  ["Recurring", "/settings/recurring", "editor"],
+  ["Tags", "/settings/tags", "editor"],
+  ["Users", "/settings/users", "owner"],
 ];
 
-export function SettingsTabs() {
+export function SettingsTabs({ level }: { level: SettingsLevel }) {
   const pathname = usePathname();
   return (
     <nav className="mt-3 flex flex-wrap gap-1 border-b border-zinc-200 dark:border-zinc-800">
-      {TABS.map(([label, href]) => {
+      {TABS.filter(([, , needs]) => needs === "anyone" || level === "owner" || needs === level).map(([label, href]) => {
         const active = pathname.startsWith(href);
         return (
           <Link

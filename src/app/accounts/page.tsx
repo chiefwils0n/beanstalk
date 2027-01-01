@@ -6,6 +6,7 @@ import { setAccountArchived, deleteAccount } from "../../lib/actions";
 import { formatMoney } from "../../lib/money";
 import { ACCOUNT_TYPES, ACCOUNT_TYPE_LABELS, type AccountType } from "../../lib/types";
 import { ConfirmButton } from "../../components/ConfirmButton";
+import { EditOnly } from "../../components/Gate";
 
 function AccountRows({ nodes, depth = 0 }: { nodes: AccountNode[]; depth?: number }) {
   return (
@@ -53,15 +54,17 @@ function AccountRow({ node, depth }: { node: AccountNode; depth: number }) {
         </td>
         <td className="td text-right whitespace-nowrap">
           <div className="flex justify-end gap-1">
-            <form action={setAccountArchived}>
-              <input type="hidden" name="id" value={account.id} />
-              <input type="hidden" name="archived" value={String(!account.isArchived)} />
-              <button className="btn btn-sm">{account.isArchived ? "Restore" : "Archive"}</button>
-            </form>
-            <form action={deleteAccount}>
-              <input type="hidden" name="id" value={account.id} />
-              <ConfirmButton message={`Delete account ${account.name}?`}>Delete</ConfirmButton>
-            </form>
+            <EditOnly businessId={account.businessId}>
+              <form action={setAccountArchived}>
+                <input type="hidden" name="id" value={account.id} />
+                <input type="hidden" name="archived" value={String(!account.isArchived)} />
+                <button className="btn btn-sm">{account.isArchived ? "Restore" : "Archive"}</button>
+              </form>
+              <form action={deleteAccount}>
+                <input type="hidden" name="id" value={account.id} />
+                <ConfirmButton message={`Delete account ${account.name}?`}>Delete</ConfirmButton>
+              </form>
+            </EditOnly>
           </div>
         </td>
       </tr>
@@ -91,9 +94,11 @@ export default async function AccountsPage() {
     <div className="flex max-w-5xl flex-col gap-6">
       <div className="flex items-center justify-between">
         <h1 className="page-title">Chart of Accounts</h1>
-        <Link href="/accounts/new" className="btn btn-primary">
-          + New account
-        </Link>
+        <EditOnly businessId={business.id}>
+          <Link href="/accounts/new" className="btn btn-primary">
+            + New account
+          </Link>
+        </EditOnly>
       </div>
 
       {ACCOUNT_TYPES.map((type) => {

@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { prisma } from "../../../../lib/db";
-import { requireBusiness } from "../../../../lib/business";
+import { requireEditableBusiness } from "../../../../lib/business";
 import { flattenAccounts } from "../../../../lib/accounting";
 import { toDateInput } from "../../../../lib/money";
 import { BillForm } from "../../../../components/BillForm";
 
 export default async function EditBillPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const business = await requireBusiness();
+  const business = await requireEditableBusiness();
   const bill = await prisma.bill.findFirst({
     where: { id, businessId: business.id },
     include: { vendor: true, items: true },

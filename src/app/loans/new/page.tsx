@@ -1,11 +1,11 @@
 import { prisma } from "../../../lib/db";
-import { requireBusiness } from "../../../lib/business";
+import { requireEditableBusiness } from "../../../lib/business";
 import { createLoan } from "../../../lib/actions";
 import { flattenAccounts } from "../../../lib/accounting";
 import { toDateInput, todayUTC } from "../../../lib/money";
 
 export default async function NewLoanPage() {
-  const business = await requireBusiness();
+  const business = await requireEditableBusiness();
   const [accounts, contacts, activeLoans] = await Promise.all([
     prisma.account.findMany({ where: { businessId: business.id, isArchived: false } }),
     prisma.contact.findMany({ where: { businessId: business.id }, orderBy: { name: "asc" } }),

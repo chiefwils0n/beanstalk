@@ -5,11 +5,13 @@ import { interestPaidByPayee } from "../../../lib/reports";
 import { fillForm1099Int, loadForm1099IntTemplate } from "../../../lib/form1099IntPdf";
 import { prepareForm1099Int } from "../../../lib/form1099IntPrep";
 import { verifiedDownload } from "../../../lib/auth";
+import { canEdit } from "../../../lib/access";
 
 /** A filled-in Form 1099-INT (Copy B, Copy 2, Copy 1) for one payee and year. */
 export async function GET(request: NextRequest) {
   const business = await getActiveBusiness();
   if (!business) return NextResponse.json({ error: "No business" }, { status: 400 });
+  if (!(await canEdit(business.id))) return NextResponse.json({ error: "Your role doesn't include this." }, { status: 403 });
 
   const params = request.nextUrl.searchParams;
   if (params.get("truncate") !== "1") {

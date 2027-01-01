@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { prisma } from "../../../lib/db";
-import { requireBusiness } from "../../../lib/business";
+import { requireEditableBusiness } from "../../../lib/business";
 import { flattenAccounts } from "../../../lib/accounting";
 import { ImportForm } from "../../../components/ImportForm";
 
 export default async function ImportTransactionsPage() {
-  const business = await requireBusiness();
+  const business = await requireEditableBusiness();
   const [accounts, loans] = await Promise.all([
     prisma.account.findMany({ where: { businessId: business.id, isArchived: false } }),
     prisma.loan.findMany({

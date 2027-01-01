@@ -4,6 +4,7 @@ import { taxSummary } from "../../../lib/accounting";
 import { formatMoney, todayUTC } from "../../../lib/money";
 import type { TaxGroup } from "../../../lib/accounting";
 import { ledgerHref } from "../../../components/ReportTree";
+import { shownBusinessTaxId } from "../../../lib/access";
 
 const SCHEDULE_ORDER = [
   "Schedule C (business)",
@@ -66,6 +67,7 @@ export default async function TaxSummaryPage({
   searchParams: Promise<{ year?: string; sort?: string }>;
 }) {
   const business = await requireBusiness();
+  const taxId = await shownBusinessTaxId(business);
   const sp = await searchParams;
   const currentYear = todayUTC().getUTCFullYear();
   const year = sp.year ? Number(sp.year) : currentYear - 1;
@@ -85,7 +87,7 @@ export default async function TaxSummaryPage({
           <h1 className="page-title mt-1">Tax Summary — {year}</h1>
           <p className="text-sm text-zinc-500 dark:text-zinc-400">
             {business.name}
-            {business.taxId && ` · EIN ${business.taxId}`} · sorted by tax{" "}
+            {taxId && ` · EIN ${taxId}`} · sorted by tax{" "}
             {sortBy === "schedule" ? "schedule" : "line"} for your accountant
           </p>
         </div>

@@ -16,17 +16,30 @@ function exportedFunctions(file: string): [string, string][] {
     .map((chunk) => [chunk.match(/^\w+/)![0], chunk]);
 }
 
-const GUARD = /await (requireUser|requireBusiness|getActiveBusiness|requireSession|requireVerified|verifiedDownload)\(/;
+const GUARD =
+  /await (requireUser|requireBusiness|requireEditableBusiness|requireOwner|getActiveBusiness|requireSession|requireVerified|verifiedDownload)\(|getActiveBusiness\(\),/;
+
+/** An action's first statement, skipping the line that reads the id it is about to check. */
+const firstStep = (body: string) => body.replace(/^  const id = str\(formData, "id"\);\n/m, "").match(/[)>] \{\n  (.*)/)?.[1] ?? "";
 
 describe("sign-in checks", () => {
   it("guard every server action before it does anything", () => {
     const actionFiles = files.filter((f) => /\.tsx?$/.test(f) && /^\s*["']use server["']/m.test(read(f)));
-    expect(actionFiles.sort()).toEqual(["src/lib/actions.ts", "src/lib/authActions.ts"]);
+    expect(actionFiles.sort()).toEqual(["src/lib/actions.ts", "src/lib/authActions.ts", "src/lib/userActions.ts"]);
 
     const actions = exportedFunctions("src/lib/actions.ts");
     expect(actions.length).toBeGreaterThan(60);
-    const unguarded = actions.filter(([, body]) => !/\{\n  await requireUser\(\);\n/.test(body));
-    expect(unguarded.map(([name]) => name)).toEqual([]);
+    // Signed in is not enough to change the books: it takes a role in that business.
+    const guard = /^(const \w+ = )?await (requireEditableBusiness|requireEditRecord|requireOwner|requireView)\(/;
+    const unguarded = actions.filter(([, body]) => !guard.test(firstStep(body)));
+    expect(unguarded.map(([name]) => name)).toEqual(["applyTransactionFilter", "clearTransactionFilter"]);
+    for (const [, body] of unguarded) expect(firstStep(body)).toBe("await requireUser();");
+
+    const userActions = exportedFunctions("src/lib/userActions.ts");
+    expect(userActions.length).toBe(4);
+    for (const [, body] of userActions) {
+      expect(body).toMatch(/\{\n  await requireOwner\(\);\n  const session = await requireVerified\(/);
+    }
     expect(read("src/lib/actions.ts")).not.toMatch(/^export (const|let|default|function)/m);
   });
 
@@ -61,6 +74,29 @@ describe("sign-in checks", () => {
       "src/app/login/page.tsx",
       "src/app/settings/page.tsx", // only redirects
       "src/app/setup/[token]/page.tsx",
+    ]);
+  });
+});
+
+describe("business checks", () => {
+  it("cover every page that loads one record by its id", () => {
+    const pages = files.filter((f) => f.endsWith("page.tsx") && /\.findUnique(OrThrow)?\(/.test(read(f)));
+    expect(pages.length).toBeGreaterThan(5);
+    expect(pages.filter((f) => !/await (requireView|requireEdit|requireOwner)\(/.test(read(f)))).toEqual([]);
+  });
+  it("cover every settings page", () => {
+    const pages = files.filter((f) => /^src\/app\/settings\/.+\/page\.tsx$/.test(f));
+    const open = pages.filter((f) => !/await (requireEditableBusiness|requireEdit|requireOwner)\(/.test(read(f)));
+    expect(open.sort()).toEqual(["src/app/settings/account/page.tsx", "src/app/settings/audit/page.tsx"]);
+  });
+  it("are the only way to list businesses", () => {
+    const listing = files.filter((f) => /\.tsx?$/.test(f) && /\bbusiness\.find(Many|First)\(/.test(read(f)));
+    expect(listing.sort()).toEqual([
+      "src/app/settings/businesses/page.tsx", // owners only
+      "src/app/settings/users/page.tsx", // owners only
+      "src/lib/access.ts",
+      "src/lib/accessCore.ts",
+      "src/lib/userActions.ts", // owners only
     ]);
   });
 });

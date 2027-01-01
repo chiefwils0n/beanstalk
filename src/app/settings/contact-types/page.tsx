@@ -1,12 +1,12 @@
 import { prisma } from "../../../lib/db";
-import { requireBusiness } from "../../../lib/business";
+import { requireEditableBusiness } from "../../../lib/business";
 import { ensureDefaultContactTypes } from "../../../lib/contacts";
 import { createContactType, updateContactType, deleteContactType } from "../../../lib/actions";
 import { ConfirmButton } from "../../../components/ConfirmButton";
 import { tint } from "../../../lib/tint";
 
 export default async function ContactTypesPage() {
-  const business = await requireBusiness();
+  const business = await requireEditableBusiness();
   await ensureDefaultContactTypes(business.id);
   const types = await prisma.contactType.findMany({
     where: { businessId: business.id },

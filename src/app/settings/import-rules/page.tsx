@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { prisma } from "../../../lib/db";
-import { requireBusiness } from "../../../lib/business";
+import { requireEditableBusiness } from "../../../lib/business";
 import { flattenAccounts } from "../../../lib/accounting";
 import { createImportRule, updateImportRule, deleteImportRule } from "../../../lib/actions";
 import { ConfirmButton } from "../../../components/ConfirmButton";
 
 export default async function ImportRulesPage() {
-  const business = await requireBusiness();
+  const business = await requireEditableBusiness();
   const [rules, accounts] = await Promise.all([
     prisma.importRule.findMany({
       where: { businessId: business.id },

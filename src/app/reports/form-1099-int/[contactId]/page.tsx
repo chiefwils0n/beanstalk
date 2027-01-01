@@ -7,6 +7,8 @@ import { formatDate, formatMoney, todayUTC } from "../../../../lib/money";
 import { maskTaxId } from "../../../../lib/taxId";
 import { FORM_1099_INT_REVISION } from "../../../../lib/form1099IntPdf";
 import { prepareForm1099Int } from "../../../../lib/form1099IntPrep";
+import { EditOnly } from "../../../../components/Gate";
+import { canEdit } from "../../../../lib/access";
 
 function Block({ title, lines }: { title: string; lines: string[] }) {
   return (
@@ -67,7 +69,7 @@ export default async function Form1099IntPayeePage({
       <div className="card grid gap-4 text-sm sm:grid-cols-3">
         <Block
           title="Payer"
-          lines={[data.payer.name, data.payer.address, data.payer.cityStateZip, data.payer.phone, data.payer.tin && `TIN ${data.payer.tin}`]}
+          lines={[data.payer.name, data.payer.address, data.payer.cityStateZip, data.payer.phone, data.payer.tin && `TIN ${(await canEdit(business.id)) ? data.payer.tin : maskTaxId(data.payer.tin)}`]}
         />
         <Block
           title="Recipient"
@@ -89,12 +91,16 @@ export default async function Form1099IntPayeePage({
 
       {!blocking && (
         <div className="card flex flex-wrap items-center gap-3 text-sm">
-          <a className="btn btn-primary" href={download}>
-            Download filled form (PDF)
-          </a>
-          <a className="btn" href={`${download}&truncate=1`}>
-            Download with recipient&apos;s tax ID truncated
-          </a>
+          <EditOnly businessId={business.id}>
+            <a className="btn btn-primary" href={download}>
+              Download filled form (PDF)
+            </a>
+          </EditOnly>
+          <EditOnly businessId={business.id}>
+            <a className="btn" href={`${download}&truncate=1`}>
+              Download with recipient&apos;s tax ID truncated
+            </a>
+          </EditOnly>
           <span className="text-zinc-500 dark:text-zinc-400">Copy B and instructions for the recipient, then Copy 2 and Copy 1.</span>
         </div>
       )}

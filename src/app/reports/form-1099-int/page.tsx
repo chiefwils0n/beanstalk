@@ -4,6 +4,7 @@ import { interestPaidByPayee } from "../../../lib/reports";
 import { formatMoney, todayUTC } from "../../../lib/money";
 import { maskTaxId } from "../../../lib/taxId";
 import { openTaxId } from "../../../lib/taxIdCrypto";
+import { PermittedLink } from "../../../components/Gate";
 
 export default async function Form1099IntPage({
   searchParams,
@@ -46,9 +47,9 @@ export default async function Form1099IntPage({
         <div className="card text-sm">
           Your business tax ID or mailing address is missing; both are printed in the payer box.
           Add them in{" "}
-          <Link href={`/settings/businesses/${business.id}`} className="text-emerald-700 dark:text-emerald-600 hover:underline">
+          <PermittedLink businessId={business.id} href={`/settings/businesses/${business.id}`} className="text-emerald-700 dark:text-emerald-600 hover:underline">
             Settings → Businesses
-          </Link>
+          </PermittedLink>
           .
         </div>
       )}

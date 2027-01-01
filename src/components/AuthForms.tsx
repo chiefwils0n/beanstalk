@@ -205,8 +205,9 @@ export function SetupForm({ token, step }: { token: string; step: SetupStep }) {
       <>
         <h1 className="font-semibold">This setup link has expired</h1>
         <p className={MUTED}>
-          Links last an hour and work once. On the computer that runs Beanstalk, get a new one with{" "}
-          <code className="font-mono">npm run user -- reset</code> and your email address.
+          Links last an hour and work once. Ask an owner for a new one. If you&apos;re the owner, run{" "}
+          <code className="font-mono">npm run user -- reset</code> with your email address on the computer that runs
+          Beanstalk.
         </p>
       </>
     );

@@ -1,5 +1,5 @@
 import { prisma } from "../../../lib/db";
-import { requireBusiness } from "../../../lib/business";
+import { requireEditableBusiness } from "../../../lib/business";
 import { createPartner, updatePartner, deletePartner } from "../../../lib/actions";
 import { ConfirmButton } from "../../../components/ConfirmButton";
 
@@ -25,7 +25,7 @@ function ContactSelect({
 }
 
 export default async function PartnersPage() {
-  const business = await requireBusiness();
+  const business = await requireEditableBusiness();
   const [partners, contacts] = await Promise.all([
     prisma.partner.findMany({ where: { businessId: business.id }, orderBy: { name: "asc" } }),
     prisma.contact.findMany({

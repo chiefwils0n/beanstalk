@@ -87,3 +87,8 @@ body {
     @apply visible opacity-100;
   }
 }
+
+/* A form kept on screen for someone who may only look at it (see Gate.tsx). */
+fieldset:disabled :is(button, .btn, [data-edit-only]) {
+  display: none;
+}

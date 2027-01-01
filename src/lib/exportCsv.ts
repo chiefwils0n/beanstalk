@@ -27,12 +27,14 @@ import { AGEING_BUCKETS, AGEING_LABELS, buildAgeing } from "./ageing";
 import { monthsBetween, parseYearMonth, type BudgetRow } from "./budget";
 import { default1099Threshold } from "./vendorPayments";
 import type { CashFlowRow } from "./cashFlow";
+import { maskTaxId } from "./taxId";
 import { openTaxId } from "./taxIdCrypto";
 import { FORM_8825_REVISION } from "./form8825";
 
 /** A stored tax ID in full for an export, or a marker when it can't be decrypted. */
-function exportedTaxId(stored: string | null): string {
+function exportedTaxId(stored: string | null, mask: boolean): string {
   const { value, locked } = openTaxId(stored);
+  if (mask) return maskTaxId(value);
   return locked ? "[encrypted - key unavailable]" : (value ?? "");
 }
 
@@ -67,7 +69,8 @@ export type ReportCsv = { filename: string; csv: string } | { error: string };
  */
 export async function reportCsv(
   business: { id: string; name: string },
-  params: URLSearchParams
+  params: URLSearchParams,
+  { maskTaxIds = false }: { maskTaxIds?: boolean } = {}
 ): Promise<ReportCsv> {
   const report = params.get("report");
   const today = todayUTC();
@@ -464,7 +467,7 @@ export async function reportCsv(
           .map((r): (string | number)[] => [
             r.contact.name,
             r.typeName ?? "",
-            exportedTaxId(r.contact.taxId),
+            exportedTaxId(r.contact.taxId, maskTaxIds),
             r.contact.address ?? "",
             r.contact.city ?? "",
             r.contact.state ?? "",

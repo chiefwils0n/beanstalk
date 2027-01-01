@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "../../../lib/db";
-import { requireBusiness } from "../../../lib/business";
+import { requireEditableBusiness } from "../../../lib/business";
 import { flattenAccounts } from "../../../lib/accounting";
 import { flattenContacts } from "../../../lib/contacts";
 import { formatDate, toDateInput, todayUTC } from "../../../lib/money";
@@ -13,7 +13,7 @@ export default async function NewTransactionPage({
 }: {
   searchParams: Promise<{ from?: string }>;
 }) {
-  const business = await requireBusiness();
+  const business = await requireEditableBusiness();
   // ?from=<entry id> starts the form as a copy of that entry; nothing is saved until it's posted.
   const { from } = await searchParams;
   const source = from

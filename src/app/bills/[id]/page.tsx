@@ -9,6 +9,7 @@ import { formatMoney, formatDate, toDateInput, todayUTC } from "../../../lib/mon
 import { BillPaymentForm } from "../../../components/BillPaymentForm";
 import { ConfirmButton } from "../../../components/ConfirmButton";
 import { ClosedPeriodNote } from "../../../components/ClosedPeriodNote";
+import { EditOnly } from "../../../components/Gate";
 
 export default async function BillPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -86,28 +87,30 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
         </div>
         <div className="flex items-center gap-2">
           {lockDate && <ClosedPeriodNote lockDate={lockDate} />}
-          {!lockDate && bill.status === "OPEN" && (
-            <Link href={`/bills/${bill.id}/edit`} className="btn btn-sm">
-              Edit
-            </Link>
-          )}
-          {!lockDate && bill.status !== "VOID" && (
-            <form action={voidBill}>
-              <input type="hidden" name="id" value={bill.id} />
-              <ConfirmButton
-                message="Void this bill? Its ledger entries, including any payments, are voided too."
-                className="btn btn-sm"
-              >
-                Void
-              </ConfirmButton>
-            </form>
-          )}
-          {bill.status === "VOID" && (
-            <form action={deleteBill}>
-              <input type="hidden" name="id" value={bill.id} />
-              <ConfirmButton message="Delete this voided bill?">Delete</ConfirmButton>
-            </form>
-          )}
+          <EditOnly businessId={business.id}>
+            {!lockDate && bill.status === "OPEN" && (
+              <Link href={`/bills/${bill.id}/edit`} className="btn btn-sm">
+                Edit
+              </Link>
+            )}
+            {!lockDate && bill.status !== "VOID" && (
+              <form action={voidBill}>
+                <input type="hidden" name="id" value={bill.id} />
+                <ConfirmButton
+                  message="Void this bill? Its ledger entries, including any payments, are voided too."
+                  className="btn btn-sm"
+                >
+                  Void
+                </ConfirmButton>
+              </form>
+            )}
+            {bill.status === "VOID" && (
+              <form action={deleteBill}>
+                <input type="hidden" name="id" value={bill.id} />
+                <ConfirmButton message="Delete this voided bill?">Delete</ConfirmButton>
+              </form>
+            )}
+          </EditOnly>
         </div>
       </div>
 
@@ -155,17 +158,19 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
         {bill.notes && <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">{bill.notes}</p>}
       </div>
 
-      {bill.status === "OPEN" && balanceDue > 0 && (
-        <div className="card">
-          <h2 className="mb-3 font-semibold">Record payment</h2>
-          <BillPaymentForm
-            billId={bill.id}
-            accounts={cashFirst.map((a) => ({ id: a.id, label: a.label.trim() }))}
-            defaultDate={toDateInput(todayUTC())}
-            defaultAmount={(balanceDue / 100).toFixed(2)}
-          />
-        </div>
-      )}
+      <EditOnly businessId={business.id}>
+        {bill.status === "OPEN" && balanceDue > 0 && (
+          <div className="card">
+            <h2 className="mb-3 font-semibold">Record payment</h2>
+            <BillPaymentForm
+              billId={bill.id}
+              accounts={cashFirst.map((a) => ({ id: a.id, label: a.label.trim() }))}
+              defaultDate={toDateInput(todayUTC())}
+              defaultAmount={(balanceDue / 100).toFixed(2)}
+            />
+          </div>
+        )}
+      </EditOnly>
 
       {bill.entries.length > 0 && (
         <div className="card">

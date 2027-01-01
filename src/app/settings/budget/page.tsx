@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { prisma } from "../../../lib/db";
-import { requireBusiness } from "../../../lib/business";
+import { requireEditableBusiness } from "../../../lib/business";
 import { flattenAccounts } from "../../../lib/accounting";
 import { todayUTC } from "../../../lib/money";
 import { BudgetGrid } from "../../../components/BudgetGrid";
 
 export default async function BudgetPage({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
-  const business = await requireBusiness();
+  const business = await requireEditableBusiness();
   const sp = await searchParams;
   const currentYear = todayUTC().getUTCFullYear();
   const year = sp.year && /^\d{4}$/.test(sp.year) ? Number(sp.year) : currentYear;

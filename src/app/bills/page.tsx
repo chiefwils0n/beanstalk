@@ -2,6 +2,7 @@ import Link from "next/link";
 import { prisma } from "../../lib/db";
 import { requireBusiness } from "../../lib/business";
 import { formatMoney, formatDate, todayUTC } from "../../lib/money";
+import { EditOnly } from "../../components/Gate";
 
 const STATUS_STYLES: Record<string, string> = {
   OPEN: "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300",
@@ -47,9 +48,11 @@ export default async function BillsPage() {
           <Link href="/reports/payables-ageing" className="btn">
             Payables ageing
           </Link>
-          <Link href="/bills/new" className="btn btn-primary">
-            + New bill
-          </Link>
+          <EditOnly businessId={business.id}>
+            <Link href="/bills/new" className="btn btn-primary">
+              + New bill
+            </Link>
+          </EditOnly>
         </div>
       </div>
 

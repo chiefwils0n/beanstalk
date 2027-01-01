@@ -3,6 +3,8 @@ import { requireBusiness } from "../../../lib/business";
 import { partnerCapital } from "../../../lib/accounting";
 import { formatMoney, todayUTC } from "../../../lib/money";
 import { ledgerHref, type DrillRange } from "../../../components/ReportTree";
+import { PermittedLink } from "../../../components/Gate";
+import { shownBusinessTaxId } from "../../../lib/access";
 
 const DRILL_LINK = "hover:text-emerald-700 hover:underline dark:hover:text-emerald-400";
 
@@ -12,6 +14,7 @@ export default async function PartnerCapitalPage({
   searchParams: Promise<{ year?: string }>;
 }) {
   const business = await requireBusiness();
+  const taxId = await shownBusinessTaxId(business);
   const sp = await searchParams;
   const currentYear = todayUTC().getUTCFullYear();
   const year = sp.year ? Number(sp.year) : currentYear - 1;
@@ -38,10 +41,10 @@ export default async function PartnerCapitalPage({
           <h1 className="page-title mt-1">Partner Capital — {year}</h1>
           <p className="text-sm text-zinc-500 dark:text-zinc-400">
             {business.name}
-            {business.taxId && ` · EIN ${business.taxId}`} · book basis · partners set under{" "}
-            <Link href="/settings/partners" className="text-emerald-700 dark:text-emerald-600 hover:underline">
+            {taxId && ` · EIN ${taxId}`} · book basis · partners set under{" "}
+            <PermittedLink businessId={business.id} href="/settings/partners" className="text-emerald-700 dark:text-emerald-600 hover:underline">
               Settings → Partners
-            </Link>
+            </PermittedLink>
           </p>
         </div>
         <a className="btn btn-sm" href={`/api/export?report=partner-capital&year=${year}`}>
@@ -66,9 +69,9 @@ export default async function PartnerCapitalPage({
       {!report.allocated && (
         <div className="card text-sm">
           No partners with an ownership percentage yet, so only the total is shown. Add them in{" "}
-          <Link href="/settings/partners" className="text-emerald-700 dark:text-emerald-600 hover:underline">
+          <PermittedLink businessId={business.id} href="/settings/partners" className="text-emerald-700 dark:text-emerald-600 hover:underline">
             Settings → Partners
-          </Link>
+          </PermittedLink>
           .
         </div>
       )}

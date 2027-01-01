@@ -5,6 +5,7 @@ import { formatYearMonth, monthsBetween, parseYearMonth, type BudgetRow } from "
 import { formatMoney, formatDate, toDateInput, todayUTC } from "../../../lib/money";
 import { ReportSectionHeader } from "../../../components/ReportSection";
 import { ledgerHref } from "../../../components/ReportTree";
+import { EditOnly, PermittedLink } from "../../../components/Gate";
 
 function Cells({ row, bold = false }: { row: BudgetRow; bold?: boolean }) {
   const weight = bold ? "font-semibold" : "";
@@ -75,9 +76,11 @@ export default async function BudgetVsActualPage({
           >
             Export CSV
           </a>
-          <Link href={`/settings/budget?year=${to.year}`} className="btn btn-sm">
-            Edit budget
-          </Link>
+          <EditOnly businessId={business.id}>
+            <Link href={`/settings/budget?year=${to.year}`} className="btn btn-sm">
+              Edit budget
+            </Link>
+          </EditOnly>
         </div>
       </div>
 
@@ -100,9 +103,9 @@ export default async function BudgetVsActualPage({
           {!report.hasBudget && (
             <p className="text-sm text-amber-700 dark:text-amber-300">
               No budget is set for these months yet —{" "}
-              <Link href={`/settings/budget?year=${to.year}`} className="underline">
+              <PermittedLink businessId={business.id} href={`/settings/budget?year=${to.year}`} className="underline">
                 set one up
-              </Link>
+              </PermittedLink>
               .
             </p>
           )}

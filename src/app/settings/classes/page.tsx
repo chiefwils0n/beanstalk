@@ -1,5 +1,5 @@
 import { prisma } from "../../../lib/db";
-import { requireBusiness } from "../../../lib/business";
+import { requireEditableBusiness } from "../../../lib/business";
 import { createClass, updateClass, deleteClass } from "../../../lib/actions";
 import { ConfirmButton } from "../../../components/ConfirmButton";
 import { US_STATES } from "../../../lib/taxByState";
@@ -18,7 +18,7 @@ function StateSelect({ defaultValue, form }: { defaultValue?: string | null; for
 }
 
 export default async function ClassesPage() {
-  const business = await requireBusiness();
+  const business = await requireEditableBusiness();
   const classes = await prisma.class.findMany({
     where: { businessId: business.id },
     orderBy: { name: "asc" },

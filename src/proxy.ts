@@ -44,6 +44,7 @@ export async function proxy(request: NextRequest) {
   return NextResponse.redirect(login);
 }
 
+// The dashboard's icons are open because Next's image resizer fetches them without cookies.
 export const config = {
-  matcher: ["/((?!_next/static/|favicon.ico$).*)"],
+  matcher: ["/((?!_next/static/|favicon.ico$|icons/[a-z]+\\.png$).*)"],
 };

@@ -5,6 +5,7 @@ import { ensureDefaultContactTypes, flattenContacts } from "../../lib/contacts";
 import { deleteContact } from "../../lib/actions";
 import { ConfirmButton } from "../../components/ConfirmButton";
 import { tint } from "../../lib/tint";
+import { EditOnly } from "../../components/Gate";
 
 export default async function ContactsPage({
   searchParams,
@@ -38,18 +39,23 @@ export default async function ContactsPage({
     <div className="flex max-w-5xl flex-col gap-6">
       <div className="flex items-center justify-between">
         <h1 className="page-title">Contacts</h1>
-        <Link href="/contacts/new" className="btn btn-primary">
-          + New contact
-        </Link>
+        <EditOnly businessId={business.id}>
+          <Link href="/contacts/new" className="btn btn-primary">
+            + New contact
+          </Link>
+        </EditOnly>
       </div>
       <p className="text-sm text-zinc-500 dark:text-zinc-400">
         People and companies, in your own categories. Nest related contacts (tenants in a
-        household, people at a company) and link any of them to transaction lines. Manage the
-        type list in{" "}
-        <Link href="/settings/contact-types" className="text-emerald-700 dark:text-emerald-600 hover:underline">
-          Settings → Contact types
-        </Link>
-        .
+        household, people at a company) and link any of them to transaction lines.
+        <EditOnly businessId={business.id}>
+            {" "}
+            Manage the type list in{" "}
+            <Link href="/settings/contact-types" className="text-emerald-700 dark:text-emerald-600 hover:underline">
+              Settings → Contact types
+            </Link>
+            .
+        </EditOnly>
       </p>
 
       <div className="flex flex-wrap gap-2">
@@ -117,12 +123,14 @@ export default async function ContactsPage({
                   <td className="td text-right">{contact._count.invoices}</td>
                   <td className="td text-right">{contact._count.lines}</td>
                   <td className="td text-right">
-                    <form action={deleteContact}>
-                      <input type="hidden" name="id" value={contact.id} />
-                      <ConfirmButton message={`Delete ${contact.name}? Linked transaction lines are kept; nested contacts move to top level.`}>
-                        Delete
-                      </ConfirmButton>
-                    </form>
+                    <EditOnly businessId={business.id}>
+                      <form action={deleteContact}>
+                        <input type="hidden" name="id" value={contact.id} />
+                        <ConfirmButton message={`Delete ${contact.name}? Linked transaction lines are kept; nested contacts move to top level.`}>
+                          Delete
+                        </ConfirmButton>
+                      </form>
+                    </EditOnly>
                   </td>
                 </tr>
               );

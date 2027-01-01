@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
+import { isOwner } from "../../lib/access";
 
-export default function SettingsPage() {
-  redirect("/settings/businesses");
+export default async function SettingsPage() {
+  redirect((await isOwner()) ? "/settings/businesses" : "/settings/account");
 }

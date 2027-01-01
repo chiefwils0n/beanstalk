@@ -2,6 +2,7 @@ import Link from "next/link";
 import { prisma } from "../../lib/db";
 import { requireBusiness } from "../../lib/business";
 import { formatMoney, formatDate, todayUTC } from "../../lib/money";
+import { EditOnly } from "../../components/Gate";
 
 const STATUS_STYLES: Record<string, string> = {
   DRAFT: "bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300",
@@ -23,9 +24,11 @@ export default async function InvoicesPage() {
     <div className="flex max-w-4xl flex-col gap-6">
       <div className="flex items-center justify-between">
         <h1 className="page-title">Invoices</h1>
-        <Link href="/invoices/new" className="btn btn-primary">
-          + New invoice
-        </Link>
+        <EditOnly businessId={business.id}>
+          <Link href="/invoices/new" className="btn btn-primary">
+            + New invoice
+          </Link>
+        </EditOnly>
       </div>
 
       <div className="card overflow-x-auto p-0">

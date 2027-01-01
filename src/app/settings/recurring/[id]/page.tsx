@@ -7,6 +7,7 @@ import { flattenContacts } from "../../../../lib/contacts";
 import { toDateInput, todayUTC, formatDate } from "../../../../lib/money";
 import { RecurringForm } from "../../../../components/RecurringForm";
 import type { Frequency } from "../../../../lib/types";
+import { requireEdit } from "../../../../lib/access";
 
 export default async function EditRecurringPage({ params }: { params: Promise<{ id: string }> }) {
   await requireUser();
@@ -16,6 +17,7 @@ export default async function EditRecurringPage({ params }: { params: Promise<{ 
     include: { lines: true, _count: { select: { entries: true } } },
   });
   if (!recurring) notFound();
+  await requireEdit(recurring.businessId);
 
   const [accounts, classes, contacts] = await Promise.all([
     prisma.account.findMany({ where: { businessId: recurring.businessId } }),

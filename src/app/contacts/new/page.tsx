@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { prisma } from "../../../lib/db";
-import { requireBusiness } from "../../../lib/business";
+import { requireEditableBusiness } from "../../../lib/business";
 import { ensureDefaultContactTypes } from "../../../lib/contacts";
 import { createContact } from "../../../lib/actions";
 import { ContactFields } from "../../../components/ContactFields";
 import { taxIdKeyState } from "../../../lib/taxIdCrypto";
 
 export default async function NewContactPage() {
-  const business = await requireBusiness();
+  const business = await requireEditableBusiness();
   await ensureDefaultContactTypes(business.id);
   const [contacts, types] = await Promise.all([
     prisma.contact.findMany({

@@ -10,6 +10,7 @@ import { formatMoney, formatDate, parseDate, parseMoney, toDateInput, todayUTC }
 import { resolvePeriod } from "../../lib/periods";
 import { ReportPeriodFields } from "../../components/ReportPeriodFields";
 import { tint } from "../../lib/tint";
+import { EditOnly } from "../../components/Gate";
 
 export default async function TransactionsPage({
   searchParams,
@@ -152,12 +153,16 @@ export default async function TransactionsPage({
       <div className="flex items-center justify-between">
         <h1 className="page-title">Transactions</h1>
         <div className="flex items-center gap-2">
-          <Link href="/transactions/import" className="btn">
-            Import CSV
-          </Link>
-          <Link href="/transactions/new" className="btn btn-primary">
-            + New transaction
-          </Link>
+          <EditOnly businessId={business.id}>
+            <Link href="/transactions/import" className="btn">
+              Import CSV
+            </Link>
+          </EditOnly>
+          <EditOnly businessId={business.id}>
+            <Link href="/transactions/new" className="btn btn-primary">
+              + New transaction
+            </Link>
+          </EditOnly>
         </div>
       </div>
 

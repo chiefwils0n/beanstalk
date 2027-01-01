@@ -1,12 +1,12 @@
 import { prisma } from "../../../../lib/db";
-import { requireBusiness } from "../../../../lib/business";
+import { requireEditableBusiness } from "../../../../lib/business";
 import { flattenAccounts } from "../../../../lib/accounting";
 import { flattenContacts } from "../../../../lib/contacts";
 import { toDateInput, todayUTC } from "../../../../lib/money";
 import { RecurringForm } from "../../../../components/RecurringForm";
 
 export default async function NewRecurringPage() {
-  const business = await requireBusiness();
+  const business = await requireEditableBusiness();
   const [accounts, classes, contacts] = await Promise.all([
     prisma.account.findMany({ where: { businessId: business.id, isArchived: false } }),
     prisma.class.findMany({ where: { businessId: business.id }, orderBy: { name: "asc" } }),

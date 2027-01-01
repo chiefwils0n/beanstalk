@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "../../../lib/db";
-import { mayViewSensitive, requireUser } from "../../../lib/auth";
+import { requireUser } from "../../../lib/auth";
 import { updateContact } from "../../../lib/actions";
 import { formatMoney, formatDate } from "../../../lib/money";
 import { ContactFields } from "../../../components/ContactFields";
 import { openTaxId, taxIdKeyState } from "../../../lib/taxIdCrypto";
 import { tint } from "../../../lib/tint";
+import { canEdit, maySeeTaxIds, requireView } from "../../../lib/access";
+import { EditableFields } from "../../../components/Gate";
 
 export default async function ContactPage({ params }: { params: Promise<{ id: string }> }) {
   await requireUser();
@@ -16,7 +18,8 @@ export default async function ContactPage({ params }: { params: Promise<{ id: st
     include: { type: true, children: true, parent: true },
   });
   if (!contact) notFound();
-  const taxIdHidden = !!contact.taxId && !(await mayViewSensitive());
+  await requireView(contact.businessId);
+  const taxIdHidden = !!contact.taxId && !(await maySeeTaxIds(contact.businessId));
   const taxId = taxIdHidden ? { value: null, locked: false } : openTaxId(contact.taxId);
   const taxIdEncrypted = taxIdKeyState().key !== null;
 
@@ -78,18 +81,21 @@ export default async function ContactPage({ params }: { params: Promise<{ id: st
 
       <div className="card">
         <h2 className="mb-3 font-semibold">Details</h2>
-        <form action={updateContact.bind(null, id)}>
-          <ContactFields
-            contact={contact}
-            types={types}
-            parents={siblings.map((s) => ({ id: s.id, name: s.name }))}
-            taxId={taxId.value ?? ""}
-            taxIdLocked={taxId.locked}
-            taxIdHidden={taxIdHidden}
-            taxIdEncrypted={taxIdEncrypted}
-          />
-          <button className="btn btn-primary mt-4">Save</button>
-        </form>
+        <EditableFields businessId={contact.businessId}>
+          <form action={updateContact.bind(null, id)}>
+            <ContactFields
+              contact={contact}
+              types={types}
+              parents={siblings.map((s) => ({ id: s.id, name: s.name }))}
+              taxId={taxId.value ?? ""}
+              taxIdLocked={taxId.locked}
+              taxIdHidden={taxIdHidden}
+              mayShowTaxId={await canEdit(contact.businessId)}
+              taxIdEncrypted={taxIdEncrypted}
+            />
+            <button className="btn btn-primary mt-4">Save</button>
+          </form>
+        </EditableFields>
       </div>
 
       {invoices.length > 0 && (

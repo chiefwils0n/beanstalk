@@ -1,10 +1,10 @@
 import { prisma } from "../../../lib/db";
-import { requireBusiness } from "../../../lib/business";
+import { requireEditableBusiness } from "../../../lib/business";
 import { toDateInput, todayUTC } from "../../../lib/money";
 import { InvoiceForm } from "../../../components/InvoiceForm";
 
 export default async function NewInvoicePage() {
-  const business = await requireBusiness();
+  const business = await requireEditableBusiness();
   const [customers, incomeAccounts, classes] = await Promise.all([
     // Any contact can be invoiced (customers, tenants, …).
     prisma.contact.findMany({

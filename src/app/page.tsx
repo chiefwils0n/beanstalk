@@ -9,6 +9,7 @@ import { formatMoney, formatDate, todayUTC, toDateInput } from "../lib/money";
 import { cashOnHand, needsAttention, propertyScorecard, rentThisMonth } from "../lib/dashboardData";
 import type { RentStatus } from "../lib/dashboard";
 import { tint } from "../lib/tint";
+import { EditOnly, PermittedLink } from "../components/Gate";
 
 const RENT_BADGES: Record<RentStatus, { text: string; className: string }> = {
   paid: { text: "Paid", className: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300" },
@@ -118,9 +119,11 @@ export default async function Dashboard() {
           <h1 className="page-title">{business.name}</h1>
           <p className="text-sm text-zinc-500 dark:text-zinc-400">{formatDate(today)}</p>
         </div>
-        <Link href="/transactions/new" className="btn btn-primary">
-          + New transaction
-        </Link>
+        <EditOnly businessId={business.id}>
+          <Link href="/transactions/new" className="btn btn-primary">
+            + New transaction
+          </Link>
+        </EditOnly>
       </div>
 
       {dueRecurring > 0 && (
@@ -131,7 +134,9 @@ export default async function Dashboard() {
           <span>
             {dueRecurring} recurring transaction{dueRecurring > 1 ? "s are" : " is"} due.
           </span>
-          <button className="btn btn-sm">Post now</button>
+          <EditOnly businessId={business.id}>
+            <button className="btn btn-sm">Post now</button>
+          </EditOnly>
         </form>
       )}
 
@@ -171,9 +176,9 @@ export default async function Dashboard() {
                 <span aria-hidden className="text-amber-500">
                   •
                 </span>
-                <Link href={item.href} className="hover:text-emerald-700 hover:underline dark:hover:text-emerald-400">
+                <PermittedLink businessId={business.id} href={item.href} className="hover:text-emerald-700 hover:underline dark:hover:text-emerald-400">
                   {item.text}
-                </Link>
+                </PermittedLink>
               </li>
             ))}
           </ul>
@@ -185,9 +190,11 @@ export default async function Dashboard() {
           title="Cash on hand"
           tone="emerald"
           aside={
-            <Link href="/reconcile" className="text-sm text-emerald-700 hover:underline dark:text-emerald-400">
-              Reconcile
-            </Link>
+            <EditOnly businessId={business.id}>
+              <Link href="/reconcile" className="text-sm text-emerald-700 hover:underline dark:text-emerald-400">
+                Reconcile
+              </Link>
+            </EditOnly>
           }
         >
           {cash.rows.length === 0 ? (

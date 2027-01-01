@@ -7,6 +7,8 @@ import { formatMoney, formatDate, toDateInput, todayUTC } from "../../../lib/mon
 import { PaymentForm } from "../../../components/PaymentForm";
 import { ConfirmButton } from "../../../components/ConfirmButton";
 import { ClosedPeriodNote } from "../../../components/ClosedPeriodNote";
+import { requireView } from "../../../lib/access";
+import { EditOnly } from "../../../components/Gate";
 
 export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
   await requireUser();
@@ -25,6 +27,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
     },
   });
   if (!invoice) notFound();
+  await requireView(invoice.businessId);
 
   const receivable = await prisma.account.findFirst({
     where: { businessId: invoice.businessId, type: "ASSET", name: "Accounts Receivable" },
@@ -74,26 +77,28 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
         </div>
         <div className="flex items-center gap-2">
           {lockDate && <ClosedPeriodNote lockDate={lockDate} />}
-          {!lockDate && invoice.status === "DRAFT" && (
-            <form action={sendInvoice}>
-              <input type="hidden" name="id" value={invoice.id} />
-              <button className="btn btn-primary btn-sm">Mark sent & post</button>
-            </form>
-          )}
-          {!lockDate && (invoice.status === "SENT" || invoice.status === "PAID") && (
-            <form action={voidInvoice}>
-              <input type="hidden" name="id" value={invoice.id} />
-              <ConfirmButton message="Void this invoice and its ledger entries?" className="btn btn-sm">
-                Void
-              </ConfirmButton>
-            </form>
-          )}
-          {(invoice.status === "VOID" || (invoice.status === "DRAFT" && !lockDate)) && (
-            <form action={deleteInvoice}>
-              <input type="hidden" name="id" value={invoice.id} />
-              <ConfirmButton message="Delete this invoice?">Delete</ConfirmButton>
-            </form>
-          )}
+          <EditOnly businessId={invoice.businessId}>
+            {!lockDate && invoice.status === "DRAFT" && (
+              <form action={sendInvoice}>
+                <input type="hidden" name="id" value={invoice.id} />
+                <button className="btn btn-primary btn-sm">Mark sent & post</button>
+              </form>
+            )}
+            {!lockDate && (invoice.status === "SENT" || invoice.status === "PAID") && (
+              <form action={voidInvoice}>
+                <input type="hidden" name="id" value={invoice.id} />
+                <ConfirmButton message="Void this invoice and its ledger entries?" className="btn btn-sm">
+                  Void
+                </ConfirmButton>
+              </form>
+            )}
+            {(invoice.status === "VOID" || (invoice.status === "DRAFT" && !lockDate)) && (
+              <form action={deleteInvoice}>
+                <input type="hidden" name="id" value={invoice.id} />
+                <ConfirmButton message="Delete this invoice?">Delete</ConfirmButton>
+              </form>
+            )}
+          </EditOnly>
         </div>
       </div>
 
@@ -143,19 +148,21 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
         {invoice.notes && <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">{invoice.notes}</p>}
       </div>
 
-      {invoice.status === "SENT" && balanceDue > 0 && (
-        <div className="card">
-          <h2 className="mb-3 font-semibold">Record payment</h2>
-          <PaymentForm
-            invoiceId={invoice.id}
-            accounts={cashAccounts
-              .filter((a) => a.name !== "Accounts Receivable")
-              .map((a) => ({ id: a.id, label: `${a.code ? a.code + " · " : ""}${a.name}` }))}
-            defaultDate={toDateInput(todayUTC())}
-            defaultAmount={(balanceDue / 100).toFixed(2)}
-          />
-        </div>
-      )}
+      <EditOnly businessId={invoice.businessId}>
+        {invoice.status === "SENT" && balanceDue > 0 && (
+          <div className="card">
+            <h2 className="mb-3 font-semibold">Record payment</h2>
+            <PaymentForm
+              invoiceId={invoice.id}
+              accounts={cashAccounts
+                .filter((a) => a.name !== "Accounts Receivable")
+                .map((a) => ({ id: a.id, label: `${a.code ? a.code + " · " : ""}${a.name}` }))}
+              defaultDate={toDateInput(todayUTC())}
+              defaultAmount={(balanceDue / 100).toFixed(2)}
+            />
+          </div>
+        )}
+      </EditOnly>
 
       {invoice.entries.length > 0 && (
         <div className="card">
