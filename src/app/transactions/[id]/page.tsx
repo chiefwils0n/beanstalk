@@ -5,6 +5,7 @@ import { flattenAccounts } from "../../../lib/accounting";
 import { flattenContacts } from "../../../lib/contacts";
 import { voidEntry, deleteEntry } from "../../../lib/actions";
 import { formatDate, toDateInput, todayUTC } from "../../../lib/money";
+import { entryDraft } from "../../../lib/entryDraft";
 import { EntryForm } from "../../../components/EntryForm";
 import { ConfirmButton } from "../../../components/ConfirmButton";
 import { AuditList } from "../../../components/AuditList";
@@ -52,6 +53,9 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
         </div>
         <div className="flex items-center gap-2">
           {lockDate && <ClosedPeriodNote lockDate={lockDate} />}
+          <Link href={`/transactions/new?from=${entry.id}`} className="btn btn-sm">
+            Duplicate
+          </Link>
           {!lockDate && entry.status === "POSTED" && (
             <form action={voidEntry}>
               <input type="hidden" name="id" value={entry.id} />
@@ -99,20 +103,7 @@ export default async function TransactionPage({ params }: { params: Promise<{ id
         contacts={flattenContacts(contacts)}
         defaultDate={toDateInput(todayUTC())}
         entryId={entry.id}
-        initial={{
-          date: toDateInput(entry.date),
-          memo: entry.memo,
-          reference: entry.reference ?? "",
-          tagIds: entry.tags.map((t) => t.tagId),
-          lines: entry.lines.map((line) => ({
-            accountId: line.accountId,
-            classId: line.classId ?? "",
-            contactId: line.contactId ?? "",
-            description: line.description ?? "",
-            debit: line.debit ? (line.debit / 100).toFixed(2) : "",
-            credit: line.credit ? (line.credit / 100).toFixed(2) : "",
-          })),
-        }}
+        initial={entryDraft(entry)}
       />
 
       <div className="card">

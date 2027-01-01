@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createEntry, updateEntry } from "../lib/actions";
 import { parseMoney, formatMoney } from "../lib/money";
@@ -77,6 +78,7 @@ export function EntryForm({
   defaultDate,
   entryId,
   initial,
+  cancelHref,
 }: {
   accounts: AccountOption[];
   tags: TagOption[];
@@ -85,6 +87,8 @@ export function EntryForm({
   defaultDate: string;
   entryId?: string;
   initial?: { date: string; memo: string; reference: string; tagIds: string[]; lines: LineState[] };
+  /** Shows a Cancel button that leaves for this page without saving. */
+  cancelHref?: string;
 }) {
   const hasClasses = classes.length > 0;
   const hasContacts = contacts.length > 0;
@@ -361,6 +365,12 @@ export function EntryForm({
         <button className="btn btn-primary" disabled={pending || !balanced} onClick={submit}>
           {pending ? "Saving…" : entryId ? "Save changes" : "Post entry"}
         </button>
+        {/* Gone once the entry is saved (e.g. a file failed to upload): there's nothing left to cancel. */}
+        {cancelHref && !createdId && !pending && (
+          <Link href={cancelHref} className="btn">
+            Cancel
+          </Link>
+        )}
         {!balanced && totalDebit + totalCredit > 0 && (
           <span className="text-sm text-amber-700 dark:text-amber-400">
             Out of balance by {formatMoney(Math.abs(totalDebit - totalCredit))}
