@@ -77,7 +77,7 @@ export default async function ReportsPage() {
               {section.groups.map((group, i) => (
                 <div key={group.label ?? i}>
                   {group.label && (
-                    <h3 className="px-2 text-[11px] font-semibold tracking-wide text-zinc-400 uppercase dark:text-zinc-500">
+                    <h3 className="mx-2 mb-1 border-b-2 border-red-500 pb-0.5 text-[11px] font-semibold tracking-wide text-zinc-400 uppercase dark:text-zinc-500">
                       {group.label}
                     </h3>
                   )}
